@@ -140,7 +140,7 @@ float wave=0.;
 if(age<10000.){
 vec3 a=normalize(axis+vec3(.00001)),b=normalize(cross(vec3(0,0,1),a));
 x=axis*u+(a*p.x+b*p.y+cross(a,b)*p.z)*mix(.42,1.,smoothstep(0.,3.,length(axis)));
-float d=fract(t*.22+info.w)*1.5-.25-u;
+float d=fract(t*.44+info.w)*.75-.125-min(u,1.-u);
 float front=min(u,1.-u)*12.;
 wave=info.z*(exp(-pow(abs(age-front)*2.8,2.))*2.2+exp(-d*d*390.)*smoothstep(6.,7.,age));
 }else if(u<0.){x+=.19*sin(t*vec3(.14,.21,.06)+p.zxy);}
