@@ -293,6 +293,8 @@ if(R()<.011)twig(p,unit(noise()),.09+R()*.44,2,.012,t,u);
 
 }}
 return finish()}
+// Visual growth tempo of the links between sensors: 1 = real time, lower = slower thickening.
+const GROW=.5;
 let pairs=[];
 for(let i=0;i<6;i++)for(let j=i+1;j<6;j++)pairs.push({i,j,mesh:cord()});
 for(let n=0;n<4800;n++){let p=[S()*11,S()*7,S()*5];dot(p,.008+R()**7*.097,.1+R()*.49,0,-1,-1)}
@@ -436,9 +438,9 @@ nodes.forEach((n,i)=>{
 if(activity>0)draw(dust,zero,zero,30000,Math.min(1,activity/180));
 pairs.forEach((q,k)=>{
  if(!q.age||!connected(q,ids))return;
- let args=[nodes[q.i].p,add(nodes[q.j].p,nodes[q.i].p,-1),Math.min(9999,q.age),q.strength,k];
+ let grown=q.age*GROW,args=[nodes[q.i].p,add(nodes[q.j].p,nodes[q.i].p,-1),Math.min(9999,grown),q.strength,k];
  draw(q.mesh,...args);
- if(q.age>12)wet.push([q.age,q.mesh.lenses,...args]);
+ if(grown>12)wet.push([grown,q.mesh.lenses,...args]);
 });
 if(wet.length){
  gl.copyTexImage2D(gl.TEXTURE_2D,0,gl.RGB,0,0,cv.width,cv.height,0);
