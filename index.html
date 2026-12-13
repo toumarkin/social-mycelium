@@ -3,7 +3,7 @@
 *{box-sizing:border-box}#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}#labels span{position:absolute;background:#071213dc;border:1px solid #ffe2c578;color:#ffe2c5;font:13px monospace;border-radius:30px;padding:5px 10px}.hide #labels{display:none}body{background:#030607;color:#efebe0;margin:0;font:15px/1.5 system-ui;--line:#ffffff22;--bg2:#091014;--mute:#adc0be}canvas{display:block;width:100%;height:100dvh;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
 header,footer{z-index:1}aside{z-index:3}#back{z-index:2}body:not(.hide):before{position:fixed;inset:0;pointer-events:none;content:"";background:linear-gradient(#010406ad,transparent 17%,transparent 80%,#010406ac)}header,footer{text-shadow:0 1px 6px #000,0 1px 10px #000;position:absolute;left:3.4%;right:3.4%;display:flex;justify-content:space-between;align-items:center;pointer-events:none}header{top:4%}footer{bottom:4%;flex-wrap:wrap;gap:10px}h1{font:normal clamp(24px,3vw,52px)/1 Georgia;letter-spacing:-.045em;margin:0}i,small{color:#f4ac70}small,#stats{font:11px monospace;letter-spacing:.13em;text-transform:uppercase}#stats{text-align:right;line-height:1.8}button{pointer-events:auto;color:inherit;font:13px system-ui;background:#081112ab;border:1px solid #d1ece530;border-radius:32px;padding:10px 16px;cursor:pointer}button:hover,button:focus-visible{border-color:#ffc192;color:#ffc192}nav{display:flex;gap:5px;flex-wrap:wrap}
 aside{position:fixed;top:0;right:0;width:min(430px,100%);height:100dvh;padding:25px;background:#081012f5;overflow:auto;backdrop-filter:blur(20px)}.row{display:grid;grid-template-columns:40px 1fr 53px 20px 32px;gap:10px;align-items:center;font:12px monospace;border-bottom:1px solid #ffffff14;padding:9px 0}.row div{background:#233336}.row span{display:block;height:2px;background:currentColor}.active{color:#ffac60}
-p,li{color:#b8c5c5}pre{overflow:auto}h2{font:28px Georgia}#exit{float:right}.hide header,.hide footer,.hide aside{display:none}.hide canvas{cursor:none}.dish canvas{clip-path:circle(49vmin)}.dish{background:black}#hint{font-size:12px;color:#b0bfba}#back{position:absolute;right:2%;bottom:2%;opacity:0}.hide #back:hover,.hide #back:focus{opacity:1}body:not(.hide) #back{display:none}
+p,li{color:#b8c5c5}pre{overflow:auto}h2{font:28px Georgia}#exit{float:right}.hide header,.hide footer,.hide aside{display:none}.hide canvas{cursor:none}#hint{font-size:12px;color:#b0bfba}#back{position:absolute;right:2%;bottom:2%;opacity:0}.hide #back:hover,.hide #back:focus{opacity:1}body:not(.hide) #back{display:none}
 @media(max-width:740px){#hint{display:none}button{padding:10px 12px}#stats,small{font-size:9px}header{top:3%}footer{bottom:3%}}
 footer nav{margin-left:auto}#stats{display:none}#drawer h3{font:20px Georgia;margin:26px 0 6px}#drawer ol{padding-inline-start:18px;margin:6px 0 0}#drawer ol li{font-size:12px;margin-bottom:6px;color:#9fb1b0}#drawer ol a{color:#ffc192}.legend{color:#d8dcd4;line-height:1.6}
 </style>
@@ -14,7 +14,7 @@ footer nav{margin-left:auto}#stats{display:none}#drawer h3{font:20px Georgia;mar
 <button id="back">Back</button>
 <aside id="drawer"><button id="exit">Close ×</button><h2>Social Mycelium</h2>
 <h3 style="margin-top:8px">View</h3>
-<nav><button id="ids">Labels A–F</button><button id="film">Auto camera · off</button><button id="mask">Petri dish</button><button id="save">Save PNG</button></nav>
+<nav><button id="ids">Labels A–F</button><button id="film">Auto camera · off</button><button id="save">Save PNG</button></nav>
 <p>H hides the interface · Space pauses · scroll zooms · double-click returns to the wide view.</p>
 <h3>Sensors</h3>
 <p>Run <code>python3 mac_hub.py</code> in Terminal, press “Listen via Mac”, then switch the sensors on.</p>
@@ -418,7 +418,7 @@ if(film&&ids.length){
   f=f*f*(3-2*f);tEye=mul(nodes[k].p,f);tZoom=1+f*(2.1+.28*sin(time*.44));
  }
  let e=1-Math.exp(-dt*1.4);eye=add(eye,add(tEye,eye,-1),e);zoom+=(tZoom-zoom)*e}
-scale=(document.body.classList.contains('dish')?Math.min(w,h)/14:Math.min(Math.max(w,h)/14,Math.min(w,h)/7.8))*zoom;
+scale=Math.min(Math.max(w,h)/14,Math.min(w,h)/7.8)*zoom;
 if(!$('labels').hidden)nodes.forEach((n,i)=>{labels[i].hidden=!ids.includes(i);let [x,y]=project(n);labels[i].style.transform='translate('+(x+12)+'px,'+(y-45)+'px)'});
 gl.clearColor(.009,.019,.024,1);gl.clear(gl.COLOR_BUFFER_BIT);
 gl.uniform2f(loc.res,cv.width,cv.height);gl.uniform3fv(loc.eye,eye);gl.uniform4f(loc.camera,yaw,pitch,scale*dpr,.31/zoom);
@@ -487,7 +487,6 @@ $('zoom').onclick=()=>look(focus<0?(fresh().includes(2)?2:(fresh()[0]??-1)):-1);
 $('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'▶　Resume':'Ⅱ　Pause'};
 $('rate').onclick=()=>{speed=speed===1?3:speed===3?8:1;$('rate').textContent='×'+speed};
 $('reset').onclick=()=>{reset();clearIO();look(-1);$('status').textContent=live?(reader?'Waiting for data…':'Press “Listen via Mac”'):'Demo restarted'};
-$('mask').onclick=()=>document.body.classList.toggle('dish');
 $('data').onclick=()=>{$('drawer').hidden=false;tick=-1};
 $('exit').onclick=()=>$('drawer').hidden=true;
 function hide(v){document.body.classList.toggle('hide',v);if(!v&&document.fullscreenElement)document.exitFullscreen()}
