@@ -496,5 +496,5 @@ $('back').onclick=()=>hide(false);
 document.onkeydown=e=>{if(e.code==='KeyH')hide(!document.body.classList.contains('hide'));if(e.code==='Space'){e.preventDefault();$('pause').click()}if(e.key==='Escape'){hide(false);$('drawer').hidden=true}};
 $('save').onclick=()=>{render(0);let a=document.createElement('a');a.href=cv.toDataURL();a.download='Dew.png';a.click()};
 document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText($(b.dataset.c).textContent);b.textContent='Copied'}catch{b.textContent='Select manually'}});
-reset();syncControls();diagnostics();requestAnimationFrame(frame);
+$('demo').click();requestAnimationFrame(frame);
 </script></html>
