@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Социальный мицелий</title>
+<meta name="claude:search" content="Генеративная 3D-инсталляция в реальном времени: шесть спор-участников двигаются по чашке Петри вслед за людьми, а между ними прорастают светящиеся гифы цвета слоновой кости, ветвятся в тонкие волоски со светящимися кончиками. Чем дольше люди рядом, тем толще нити, а по активным связям бегут янтарные импульсы. Есть симуляция комнаты, подключение ESP32 по USB, панель данных по 15 парам и скетчи Arduino.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@600;700&family=Manrope:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Палитра из плана: чёрный #050507, слоновая кость, янтарь, графит */
+:root{color-scheme:dark;--bg:#050507;--bg2:#101013;--ink:#efe6d2;--mute:#9b968a;--line:#26252a;--acc:#e8b86a}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Syne,Manrope,sans-serif;line-height:1.05;margin:0;font-weight:700}
+h2{font-size:clamp(28px,4vw,44px);margin-bottom:18px}
+pre,.scroll{overflow-x:auto}code{overflow-wrap:anywhere}
+button{font:inherit;font-size:15px;color:var(--ink);background:rgba(16,16,19,.8);border:1px solid var(--line);border-radius:999px;padding:10px 16px;min-height:44px;cursor:pointer}
+button:hover{border-color:var(--acc)}button:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+button.on{background:var(--acc);color:#050507;border-color:var(--acc)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#hero{position:relative;background:var(--bg)}
+#stage{position:relative;height:clamp(520px,90vh,900px);overflow:hidden;cursor:grab}
+#view{position:absolute;inset:0}
+#view canvas{display:block;width:100%!important;height:100%!important}
+#rim{position:absolute;left:50%;top:50%;border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;box-shadow:inset 0 0 60px 10px rgba(239,230,210,.05),0 0 0 1px rgba(239,230,210,.10);display:none}
+.petri #rim{display:block}
+.title{position:absolute;left:20px;top:18px;z-index:2;pointer-events:none;max-width:min(420px,70%)}
+.title h1{font-size:clamp(30px,4.4vw,48px)}
+.title p{margin:6px 0 0;color:var(--mute);font-size:15px}
+#loading{position:absolute;inset:0;display:grid;place-items:center;color:var(--mute);font-size:15px;z-index:1}
+#panel{position:absolute;right:16px;top:16px;width:300px;max-height:calc(100% - 110px);z-index:2;background:rgba(5,5,7,.74);backdrop-filter:blur(8px);border:1px solid var(--line);border-radius:14px;padding:16px;overflow:auto}
+#panel h3{font-size:17px;margin-bottom:2px}
+#panel .sub{color:var(--mute);font-size:13px;margin:0 0 10px}
+.pair{display:grid;grid-template-columns:40px minmax(0,1fr) 46px;gap:2px 8px;align-items:center;font-size:14px;padding:5px 0;border-top:1px solid var(--line)}
+.pair b{font-family:Syne,sans-serif}
+.pair em{font-style:normal;color:var(--mute);font-size:13px;grid-column:2/4}
+.pair .bar{height:5px;background:var(--line);border-radius:3px;overflow:hidden}
+.pair .bar i{display:block;height:100%;background:var(--ink)}
+.pair span{text-align:end;font-variant-numeric:tabular-nums;color:var(--mute)}
+.pair.live b,.pair.live span,.pair.live em{color:var(--acc)}.pair.live .bar i{background:var(--acc)}
+.ctrl{position:absolute;left:16px;right:332px;bottom:16px;z-index:2;display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+#status{font-size:13px;color:var(--mute);flex-basis:100%;padding-inline-start:4px}
+#show{position:absolute;right:16px;bottom:16px;z-index:3;display:none;opacity:.35}
+.clean .title,.clean #panel,.clean .ctrl{display:none}.clean #show{display:block}
+@media(max-width:900px){.ctrl{position:static;padding:14px 16px}#panel{position:static;width:auto;max-height:none;border-radius:0;border-inline:0;background:var(--bg2)}#stage{height:calc(100vw + 150px)}.title{max-width:92%}.title p{display:none}}
+</style>
+<section id="hero" class="petri">
+  <div id="stage">
+    <div id="loading">Загружаю 3D-движок…</div>
+    <div id="view"></div>
+    <div id="rim"></div>
+    <div class="title">
+      <h1>Социальный мицелий</h1>
+      <p>Светящиеся нити растут между спорами-людьми. Время, проведённое рядом, прорастает нитями, и они остаются.</p>
+    </div>
+    <button id="show">Показать интерфейс</button>
+  </div>
+  <div class="ctrl">
+    <button id="bSim" class="on">Симуляция</button>
+    <button id="bSer">Подключить ESP32</button>
+    <button id="bSpd">Скорость ×1</button>
+    <button id="bPause">Пауза</button>
+    <button id="bPetri" class="on">Чашка Петри</button>
+    <button id="bClean">Выставочный режим</button>
+    <button id="bFull">На весь экран</button>
+    <button id="bReset">Сбросить</button>
+    <span id="status">Симуляция: шесть человек условно ходят по комнате 10×10 м, встречи придуманы</span>
+  </div>
+  <aside id="panel">
+    <h3>Данные: 15 пар</h3>
+    <p class="sub">Время вместе, число встреч, стадия и расстояние. Подсвечены пары, которые рядом сейчас.</p>
+    <div id="pairs"></div>
+  </aside>
+</section>
+
+<style>
+.how{padding:72px 0 24px}
+.lead{max-width:68ch;font-size:17px;margin:0 0 28px}
+.stages{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:2px;background:var(--line);border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:28px}
+.stages div{background:var(--bg);padding:20px}
+.stages small{color:var(--acc);font-size:14px}
+.stages h3{font-size:21px;margin:4px 0 8px}
+.stages p{margin:0}
+.map{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:10px 28px;max-width:900px}
+.map div{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;border-top:1px solid var(--line);padding:10px 0}
+.map b{color:var(--acc);font-weight:500}
+</style>
+<section class="how wrap">
+  <h2>Как организм растёт</h2>
+  <p class="lead">Каждая пара проходит четыре стадии. Чем больше накоплено времени, тем быстрее нити растут и тем они толще. Когда люди расходятся, рост останавливается, но структура остаётся: организм помнит каждую встречу.</p>
+  <div class="stages">
+    <div><small>0–10 с вместе</small><h3>Discovery</h3><p>Тонкие волокна тянутся от обеих спор навстречу друг другу, но ещё не встречаются.</p></div>
+    <div><small>10–30 с</small><h3>Connection</h3><p>Первая гифа соединяет споры. По ней бегут янтарные импульсы.</p></div>
+    <div><small>30–120 с</small><h3>Growth</h3><p>Новые тяжи, сотни боковых ответвлений, связь утолщается.</p></div>
+    <div><small>больше 2 мин</small><h3>Integration</h3><p>Тяжи срастаются перемычками, сети пар переплетаются в один организм.</p></div>
+  </div>
+  <p class="note" style="color:var(--mute);max-width:68ch">Интервалы рассчитаны на короткий выставочный показ, а не взяты из исследований дружбы. Для эксперимента на несколько часов их нужно растянуть.</p>
+  <h2 style="margin-top:48px">Как данные становятся формой</h2>
+  <div class="map">
+    <div><span>Расстояние между датчиками</span><b>Расстояние между спорами</b></div>
+    <div><span>Два датчика рядом</span><b>Прорастание нитей</b></div>
+    <div><span>Накопленное время</span><b>Толщина и плотность</b></div>
+    <div><span>Контакт продолжается</span><b>Импульсы света внутри нитей</b></div>
+    <div><span>Повторная встреча</span><b>Новые тяжи поверх старых</b></div>
+    <div><span>Контакт закончился</span><b>Рост стоп, форма остаётся</b></div>
+  </div>
+</section>
+
+<style>
+.move{padding:56px 0}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:28px}
+.big{font-family:Syne,sans-serif;font-size:44px;color:var(--acc);line-height:1}
+.note{color:var(--mute);font-size:15px}
+.move ul{margin:0;padding-inline-start:20px}.move li{margin-bottom:8px}
+</style>
+<section class="move wrap">
+  <h2>Как споры следуют за людьми</h2>
+  <div class="grid2">
+    <div>
+      <p>Bluetooth не знает координат, зато знает, насколько силён сигнал между каждой парой. Из силы сигнала получается примерное расстояние, а из 15 расстояний восстанавливается расположение всех шестерых. Это как разложить шесть булавок на столе, зная длины всех ниток между ними.</p>
+      <p>Страница делает это каждый кадр: споры притягиваются или отталкиваются, пока расстояния на экране не совпадут с измеренными. Нити привязаны к спорам и тянутся вместе с ними. Когда люди сходятся, пучок сжимается, когда расходятся, вытягивается.</p>
+      <p class="note">Честное ограничение: картинка может быть повёрнута или зеркальна относительно зала, а расстояния по RSSI неточны, примерно ±1 м. Для инсталляции это не мешает: важны близость и движение, а не точная карта.</p>
+    </div>
+    <div>
+      <div class="big">d = 10<sup style="font-size:.5em">(−59 − RSSI) / 22</sup></div>
+      <p>Так сила сигнала переводится в метры. −59 dBm — это сигнал на расстоянии 1 м, 2,2 — коэффициент затухания в помещении с людьми. Оба числа откалибруйте на месте: поставьте двух людей на 1 и на 3 метра и посмотрите, какие RSSI приходят.</p>
+      <ul>
+        <li>«Рядом» — сигнал сильнее −65 dBm, это около 1,5 м.</li>
+        <li>Если пару не слышно 4 секунды, её считают далёкой (около 6 м).</li>
+        <li>Сигнал сглаживается, чтобы споры не дёргались.</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<style>
+.code{padding:24px 0 48px}
+.cb{position:relative;margin-bottom:28px}
+.cb h3{font-size:20px;margin-bottom:10px}
+.cb pre{background:var(--bg2);border:1px solid var(--line);border-radius:12px;padding:18px;font-size:13px;line-height:1.5;margin:0}
+.cb button{position:absolute;right:10px;top:40px}
+.hwl{margin:0 0 28px;padding-inline-start:20px;max-width:70ch}.hwl li{margin-bottom:8px}
+</style>
+<section class="code wrap">
+  <h2>Железо и скетчи</h2>
+  <ul class="hwl">
+    <li><b>6 × Seeed Studio XIAO ESP32C6 или C3</b>: датчики на людях. Плата размером 21 × 17,5 мм, со встроенной зарядкой аккумулятора.</li>
+    <li><b>1 × Arduino UNO R4 WiFi</b>: хаб у ноутбука, слушает датчики по Bluetooth через библиотеку ArduinoBLE.</li>
+    <li><b>6 × LiPo 3,7 В на 500–1000 мА·ч</b>, по одному на датчик, паяются к площадкам BAT на обороте платы, хватает на 6–10 часов. Меньше 400 мА·ч не берите: плата заряжает током около 370 мА. Датчик лучше носить на груди на шнурке: в кармане тело сильно глушит сигнал.</li>
+    <li><b>Ноутбук с Chrome или Edge</b> и проектор. Сервер на Node.js не нужен: хаб подключается по USB, страница читает его напрямую через Web Serial.</li>
+  </ul>
+  <p class="lead">Датчики: пакет плат «esp32 by Espressif» 3.x, плата XIAO_ESP32C6, Tools → Partition Scheme → Huge APP, у каждого свой <code>MY_ID</code> от 0 до 5. Хаб: плата Arduino UNO R4 WiFi и библиотека ArduinoBLE. Каждый датчик сам передаёт в своём Bluetooth-сигнале, кого и насколько громко он слышит, а хаб ловит это из воздуха. Wi-Fi и MAC-адреса не нужны.</p>
+  <div class="cb">
+    <h3>Датчик (×6)</h3>
+    <button data-c="c1">Копировать</button>
+<pre id="c1">// Датчик Social Mycelium (×6). Плата: XIAO_ESP32C6 (или C3), пакет esp32 by Espressif 3.x
+// Tools → Partition Scheme → Huge APP. Перед прошивкой поставьте свой MY_ID (0..5).
+// Датчик вещает имя MYC-&lt;номер&gt; и в том же сигнале передаёт, кого он слышит и насколько громко.
+// Wi-Fi и MAC хаба больше не нужны.
+
+#include &lt;BLEDevice.h&gt;
+#include &lt;BLEScan.h&gt;
+#include &lt;BLEAdvertising.h&gt;
+
+#define MY_ID 0   // 0..5, у каждого датчика свой
+
+BLEScan* scan;
+BLEAdvertising* adv;
+String name;
+uint8_t heard[6];   // −RSSI каждого соседа за последнюю секунду, 255 = не слышно
+
+void advertise() {
+  // данные производителя: FF FF 'M' &lt;буква датчика&gt; &lt;6 значений&gt;
+  String m;
+  m += (char)0xFF; m += (char)0xFF; m += 'M'; m += (char)('A' + MY_ID);
+  for (int j = 0; j &lt; 6; j++) m += (char)heard[j];
+  BLEAdvertisementData d;
+  d.setFlags(0x06);
+  d.setName(name);
+  d.setManufacturerData(m);
+  adv-&gt;stop();
+  adv-&gt;setAdvertisementData(d);
+  adv-&gt;start();
+}
+
+void setup() {
+  Serial.begin(115200);
+  name = "MYC-" + String(MY_ID);
+  BLEDevice::init(name);
+  adv = BLEDevice::getAdvertising();
+  adv-&gt;setMinInterval(0x40);   // ~40 мс, чтобы хаб чаще слышал
+  adv-&gt;setMaxInterval(0x60);
+  memset(heard, 255, sizeof(heard));
+  advertise();
+
+  scan = BLEDevice::getScan();
+  scan-&gt;setActiveScan(false);
+  scan-&gt;setInterval(100);
+  scan-&gt;setWindow(90);
+}
+
+void loop() {
+  memset(heard, 255, sizeof(heard));
+  BLEScanResults* res = scan-&gt;start(1, false);   // слушаем 1 секунду
+  for (int k = 0; k &lt; res-&gt;getCount(); k++) {
+    BLEAdvertisedDevice d = res-&gt;getDevice(k);
+    String n = d.getName();
+    if (!n.startsWith("MYC-")) continue;
+    int id = n.substring(4).toInt();
+    if (id &lt; 0 || id &gt; 5 || id == MY_ID) continue;
+    int r = -d.getRSSI();                    // 30..100
+    if (r &lt; 1) r = 1;
+    if (r &gt; 254) r = 254;
+    if (r &lt; heard[id]) heard[id] = r;        // берём самый сильный сигнал
+  }
+  scan-&gt;clearResults();
+  advertise();
+
+  for (int j = 0; j &lt; 6; j++)               // для проверки в мониторе порта
+    if (heard[j] != 255) Serial.printf("%d,%d,%d\n", MY_ID, j, -(int)heard[j]);
+}</pre>
+  </div>
+  <div class="cb">
+    <h3>Хаб: Arduino UNO R4 WiFi (по USB к ноутбуку)</h3>
+    <button data-c="c2">Копировать</button>
+<pre id="c2">// Хаб Social Mycelium для Arduino UNO R4 WiFi.
+// Нужна библиотека ArduinoBLE (Library Manager → ArduinoBLE).
+// Слушает датчики MYC-0…MYC-5 по Bluetooth и печатает в USB строки "кто,кого,RSSI", например 0,3,-58
+
+#include &lt;ArduinoBLE.h&gt;
+
+void setup() {
+  Serial.begin(115200);
+  while (!Serial &amp;&amp; millis() &lt; 3000) {}
+  if (!BLE.begin()) {
+    Serial.println("BLE не запустился: обновите прошивку модуля через Tools → Firmware Updater");
+    while (1) {}
+  }
+  BLE.scan(true);   // true = получать каждое объявление, а не только первое
+  Serial.println("HUB READY");
+}
+
+void loop() {
+  BLEDevice p = BLE.available();
+  if (!p) return;
+  if (!p.hasLocalName() || !p.localName().startsWith("MYC-")) return;
+  if (!p.hasManufacturerData()) return;
+
+  uint8_t d[24];
+  int len = p.manufacturerDataLength();
+  if (len &lt; 8 || len &gt; (int)sizeof(d)) return;
+  p.manufacturerData(d, len);
+
+  // ищем метку 'M', за ней буква датчика и 6 значений
+  for (int i = 0; i + 7 &lt; len; i++) {
+    if (d[i] != 'M') continue;
+    int a = d[i + 1] - 'A';
+    if (a &lt; 0 || a &gt; 5) return;
+    for (int j = 0; j &lt; 6; j++) {
+      uint8_t v = d[i + 2 + j];
+      if (j == a || v == 255) continue;
+      Serial.print(a); Serial.print(',');
+      Serial.print(j); Serial.print(',');
+      Serial.println(-(int)v);
+    }
+    return;
+  }
+}</pre>
+  </div>
+  <p class="note">Web Serial не работает внутри предпросмотра. Для живых датчиков сохраните страницу файлом и откройте её в Chrome на ноутбуке с хабом, затем нажмите «Подключить ESP32».</p>
+</section>
+
+<style>
+.show{padding:48px 0 96px;border-top:1px solid var(--line)}
+.show ol{margin:0;padding-inline-start:22px;max-width:70ch}.show li{margin-bottom:12px}
+.plate{margin-top:32px;max-width:460px;border:1px solid var(--line);padding:22px;border-radius:4px}
+.plate h3{font-size:20px;letter-spacing:.02em}.plate p{margin:8px 0 0;font-size:15px}.plate .m{color:var(--mute)}
+</style>
+<section class="show wrap">
+  <h2>Как показать на выставке</h2>
+  <ol>
+    <li><b>Круглая проекция 1,5–2 м</b> на чёрной стене. Маска «Чашка Петри» уже круглая, края проекции на чёрном не видны: зритель смотрит будто в окуляр микроскопа.</li>
+    <li><b>Выставочный режим</b> убирает весь интерфейс. Кнопка возврата едва видна в углу. Панель с данными по 15 парам можно вывести на второй экран или планшет для преподавателей.</li>
+    <li><b>Темнота и звук.</b> Свет только от проекции и едва слышный эмбиент, который усложняется с новыми связями.</li>
+    <li><b>Финал.</b> Форма в конце вечера — портрет именно этой группы. Сделайте скриншот в высоком разрешении и напечатайте.</li>
+  </ol>
+  <div class="plate">
+    <h3>SOCIAL MYCELIUM</h3>
+    <p class="m">Interactive generative installation · 2026</p>
+    <p>Six individuals. Fifteen possible connections. One evolving organism. Shared time becomes visible matter.</p>
+  </div>
+</section>
+
+<script src="https://cdn.jsdelivr.net/npm/three@0.146.0/build/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/shaders/CopyShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/postprocessing/EffectComposer.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/postprocessing/RenderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/postprocessing/ShaderPass.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.146.0/examples/js/postprocessing/UnrealBloomPass.js"></script>
+<script>
+{
+const $=id=>document.getElementById(id);
+const N=6,NAMES=['A','B','C','D','E','F'],PAIRS=[];
+for(let i=0;i<N;i++)for(let j=i+1;j<N;j++)PAIRS.push([i,j]);
+const PI=new Int8Array(N*N).fill(-1);PAIRS.forEach(([i,j],k)=>{PI[i*N+j]=k;PI[j*N+i]=k});
+const STAGES=['Discovery','Connection','Growth','Integration'];
+const stageOf=t=>t<=0?-1:t<10?0:t<30?1:t<120?2:3;
+
+/* ---------- состояние ---------- */
+const bond=new Float32Array(15),enc=new Uint16Array(15),close=new Uint8Array(15),wasClose=new Uint8Array(15),acc=new Float32Array(15),dist=new Float32Array(15).fill(5);
+let simT=0,speed=1,paused=false,mode='sim';
+const room=[],lay=[],disp=[],YOFF=[2.3,-1.7,1.1,-2.5,1.8,-.7];
+for(let i=0;i<N;i++){const a=i/N*6.283;room.push({x:5+Math.cos(a)*3,z:5+Math.sin(a)*3,tx:5,tz:5});lay.push({x:Math.cos(a)*3,z:Math.sin(a)*3});disp.push(new THREE.Vector3(Math.cos(a)*4,YOFF[i],Math.sin(a)*4))}
+const SC=1.8;
+
+/* ---------- three.js ---------- */
+const view=$('view'),stage=$('stage');
+const R=new THREE.WebGLRenderer({antialias:true,powerPreference:'high-performance'});
+R.setPixelRatio(Math.min(1.5,devicePixelRatio||1));R.setClearColor(0x050507,1);view.appendChild(R.domElement);$('loading').remove();
+const scene=new THREE.Scene(),cam=new THREE.PerspectiveCamera(38,1,.1,200);
+const comp=new THREE.EffectComposer(R);comp.addPass(new THREE.RenderPass(scene,cam));
+const bloom=new THREE.UnrealBloomPass(new THREE.Vector2(512,512),.6,.5,.25);comp.addPass(bloom);
+
+const U={uTime:{value:0},uReal:{value:0},uPx:{value:500},uS:{value:disp.map(v=>v.clone())},uAct:{value:new Float32Array(16)}};
+const FRAME=`
+uniform vec3 uS[6];uniform float uAct[16];uniform float uTime;
+attribute vec3 loc;attribute vec2 ends;attribute float birth;attribute float pair;
+vec3 place(vec3 l,out vec3 a,out vec3 e1,out vec3 e2){
+  int ia=int(ends.x+.5),ib=int(ends.y+.5);vec3 A=uS[ia],B=uS[ib];
+  if(ia==ib){a=vec3(1.,0.,0.);e1=vec3(0.,1.,0.);e2=vec3(0.,0.,1.);return A+l;}
+  vec3 ax=B-A;float L=max(length(ax),.001);a=ax/L;
+  e1=cross(a,vec3(0.,1.,0.));if(length(e1)<.15)e1=cross(a,vec3(1.,0.,0.));e1=normalize(e1);e2=cross(a,e1);
+  return A+ax*l.x+L*(e1*l.y+e2*l.z);}`;
+/* гифы: полупрозрачные трубки, свет по краю как при макросъёмке */
+const cordMat=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+vertexShader:FRAME+`attribute vec3 rad;attribute float seed;varying float vAge,vF,vG,vD,vL,vS;
+void main(){vec3 a,e1,e2;vec3 c=place(loc,a,e1,e2);vec3 r=a*rad.x+e1*rad.y+e2*rad.z;vec3 p=c+r;
+vec4 mv=modelViewMatrix*vec4(p,1.);vec3 n=normalize(normalMatrix*normalize(r+1e-5));vF=1.-abs(dot(n,normalize(-mv.xyz)));
+vL=max(0.,dot(normalize(r+1e-5),normalize(vec3(.4,1.,.3))));vS=seed;vAge=uTime-birth;vG=pair<0.?0.:uAct[int(pair+.5)];vD=-mv.z;gl_Position=projectionMatrix*mv;}`,
+fragmentShader:`varying float vAge,vF,vG,vD,vL,vS;
+void main(){if(vAge<0.)discard;vec3 ivory=vec3(.94,.89,.80),amber=vec3(1.,.70,.33);
+float body=.02+.16*vL+.26*pow(vF,2.4);body*=.8+.2*sin(vS);
+vec3 c=ivory*body+amber*vG*(.03+.28*pow(vF,1.8))+vec3(1.,.86,.62)*exp(-vAge*1.2)*.6;
+float fog=clamp(1.5-(vD-10.)/14.,.12,1.2);gl_FragColor=vec4(c*fog,1.);}`});
+/* тонкие волокна */
+const fibMat=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+vertexShader:FRAME+`attribute float lvl;varying float vAge,vG,vD,vW;
+void main(){vec3 a,e1,e2;vec3 p=place(loc,a,e1,e2);vec4 mv=modelViewMatrix*vec4(p,1.);vAge=uTime-birth;vG=pair<0.?0.:uAct[int(pair+.5)];vD=-mv.z;vW=lvl;gl_Position=projectionMatrix*mv;}`,
+fragmentShader:`varying float vAge,vG,vD,vW;
+void main(){if(vAge<0.)discard;float fog=clamp(1.5-(vD-10.)/14.,.1,1.2);
+vec3 c=vec3(.94,.89,.80)*(.05+.06*vW)+vec3(1.,.70,.33)*vG*.06*vW+vec3(1.,.85,.6)*exp(-vAge*1.5)*.4;gl_FragColor=vec4(c*fog,1.);}`});
+/* светящиеся шарики на кончиках, как на флуоресцентных снимках */
+const tipMat=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+vertexShader:FRAME+`uniform float uPx;attribute float size;varying float vA,vG;
+void main(){vec3 a,e1,e2;vec3 p=place(loc,a,e1,e2);vec4 mv=modelViewMatrix*vec4(p,1.);float age=uTime-birth;
+vA=age<0.?0.:min(1.,age*.6)*clamp(1.5-(-mv.z-10.)/14.,.1,1.2);vG=pair<0.?0.:uAct[int(pair+.5)];
+gl_PointSize=age<0.?0.:size*uPx/-mv.z;gl_Position=projectionMatrix*mv;}`,
+fragmentShader:`varying float vA,vG;void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;
+float core=smoothstep(1.,.45,d),halo=exp(-d*d*3.)*.35;gl_FragColor=vec4(mix(vec3(.95,.88,.74),vec3(1.,.72,.38),vG*.7)*(core*.55+halo)*vA,1.);}`});
+
+function buf(n,size){const a=new THREE.BufferAttribute(new Float32Array(n*size),size);a.setUsage(THREE.DynamicDrawUsage);return a}
+const MAXC=420000,MAXI=2400000,MAXF=900000,MAXT=40000;
+const cg=new THREE.BufferGeometry(),C={loc:buf(MAXC,3),rad:buf(MAXC,3),ends:buf(MAXC,2),birth:buf(MAXC,1),pair:buf(MAXC,1),seed:buf(MAXC,1)};
+for(const k in C)cg.setAttribute(k,C[k]);cg.setAttribute('position',C.loc);
+const cIdx=new THREE.BufferAttribute(new Uint32Array(MAXI),1);cIdx.setUsage(THREE.DynamicDrawUsage);cg.setIndex(cIdx);cg.setDrawRange(0,0);
+const fg=new THREE.BufferGeometry(),F={loc:buf(MAXF,3),ends:buf(MAXF,2),birth:buf(MAXF,1),pair:buf(MAXF,1),lvl:buf(MAXF,1)};
+for(const k in F)fg.setAttribute(k,F[k]);fg.setAttribute('position',F.loc);fg.setDrawRange(0,0);
+const tg=new THREE.BufferGeometry(),TP={loc:buf(MAXT,3),ends:buf(MAXT,2),birth:buf(MAXT,1),pair:buf(MAXT,1),size:buf(MAXT,1)};
+for(const k in TP)tg.setAttribute(k,TP[k]);tg.setAttribute('position',TP.loc);tg.setDrawRange(0,0);
+const cords=new THREE.Mesh(cg,cordMat),fibers=new THREE.LineSegments(fg,fibMat),tips=new THREE.Points(tg,tipMat);
+cords.frustumCulled=fibers.frustumCulled=tips.frustumCulled=false;scene.add(fibers,cords,tips);
+let nc=0,ni=0,nf=0,nt=0;const dC=[1e9,0],dI=[1e9,0],dF=[1e9,0],dT=[1e9,0];
+const mark=(d,a,b)=>{d[0]=Math.min(d[0],a);d[1]=Math.max(d[1],b)};
+
+/* светящиеся точки: споры + импульсы + растущие кончики */
+const MAXP=700,pg=new THREE.BufferGeometry(),P={position:buf(MAXP,3),size:buf(MAXP,1),col:buf(MAXP,3)};
+for(const k in P)pg.setAttribute(k,P[k]);
+const ptMat=new THREE.ShaderMaterial({transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+vertexShader:`attribute float size;attribute vec3 col;varying vec3 vC;void main(){vC=col;vec4 mv=modelViewMatrix*vec4(position,1.);gl_PointSize=size*(320./-mv.z);gl_Position=projectionMatrix*mv;}`,
+fragmentShader:`varying vec3 vC;void main(){float d=length(gl_PointCoord-.5)*2.;float a=exp(-d*d*4.)+.6*exp(-d*d*28.);gl_FragColor=vec4(vC*a,1.);}`});
+const pts=new THREE.Points(pg,ptMat);pts.frustumCulled=false;scene.add(pts);
+/* пыль в среде */
+{const n=2600,g=new THREE.BufferGeometry(),p=new Float32Array(n*3),s=new Float32Array(n);
+for(let i=0;i<n;i++){const r=Math.sqrt(Math.random())*13,a=Math.random()*6.283;p[i*3]=Math.cos(a)*r;p[i*3+1]=(Math.random()-.5)*7;p[i*3+2]=Math.sin(a)*r;s[i]=Math.random()}
+g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('seed',new THREE.BufferAttribute(s,1));
+const m=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+vertexShader:`uniform float uReal;attribute float seed;varying float vA;void main(){vec3 p=position;p.y+=sin(uReal*.13+seed*40.)*.4;p.x+=sin(uReal*.07+seed*17.)*.5;
+vec4 mv=modelViewMatrix*vec4(p,1.);gl_PointSize=(.6+seed*1.4)*(34./-mv.z);vA=(.25+.75*fract(seed*7.))*clamp(1.2-(-mv.z-12.)/22.,.1,1.);gl_Position=projectionMatrix*mv;}`,
+fragmentShader:`varying float vA;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(.94,.86,.72)*vA*.22*max(0.,1.-d),1.);}`});
+const d=new THREE.Points(g,m);d.frustumCulled=false;scene.add(d)}
+/* боке: крупные размытые пылинки вне фокуса */
+{const n=160,g=new THREE.BufferGeometry(),p=new Float32Array(n*3),s=new Float32Array(n);
+for(let i=0;i<n;i++){const v=new THREE.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).normalize().multiplyScalar(4+Math.random()*16);p.set([v.x,v.y*.6,v.z],i*3);s[i]=Math.random()}
+g.setAttribute('position',new THREE.BufferAttribute(p,3));g.setAttribute('seed',new THREE.BufferAttribute(s,1));
+const m=new THREE.ShaderMaterial({uniforms:U,transparent:true,depthWrite:false,blending:THREE.AdditiveBlending,
+vertexShader:`uniform float uReal,uPx;attribute float seed;varying float vA;void main(){vec3 p=position;p.y+=sin(uReal*.09+seed*40.)*.5;
+vec4 mv=modelViewMatrix*vec4(p,1.);float z=-mv.z,blur=abs(z-20.)/9.;gl_PointSize=(.25+.6*blur+seed*.25)*uPx/z;vA=.035/(1.+blur*1.5);gl_Position=projectionMatrix*mv;}`,
+fragmentShader:`varying float vA;void main(){float d=length(gl_PointCoord-.5)*2.;if(d>1.)discard;gl_FragColor=vec4(vec3(.95,.86,.7)*vA*(.7+.3*smoothstep(.7,.95,d)),1.);}`});
+const bk=new THREE.Points(g,m);bk.frustumCulled=false;scene.add(bk)}
+
+/* ---------- генерация гиф (в локальной системе пары: A=(0,0,0), B=(1,0,0)) ---------- */
+const V=(x,y,z)=>new THREE.Vector3(x,y,z),rnd=(a,b)=>a+Math.random()*(b-a);
+const cordList=Array.from({length:15},()=>[]);
+function randPerp(){return V(0,rnd(-1,1),rnd(-1,1)).normalize()}
+function walk(start,target,step,maxSteps,dir0,wig){
+  const out=[start.clone()];let p=start.clone(),dir=dir0.clone().normalize(),curl=V(0,0,0);
+  for(let s=0;s<maxSteps;s++){
+    curl.add(V(rnd(-1,1),rnd(-1,1),rnd(-1,1)).multiplyScalar(.08)).multiplyScalar(.82);
+    if(target){const to=target.clone().sub(p),d=to.length();if(d<step*1.5){out.push(target.clone());break}
+      dir.lerp(to.normalize(),.06+.35*Math.max(0,1-d/.22))}
+    dir.add(curl.clone().multiplyScalar(wig)).normalize();p=p.clone().addScaledVector(dir,step);out.push(p);
+  }return out}
+function addFiber(pts,a,b,k,t0,dt,lvl){
+  const n=pts.length-1;if(nf+n*2>MAXF)return;const s=nf;
+  for(let i=0;i<n;i++)for(const q of [i,i+1]){F.loc.setXYZ(nf,pts[q].x,pts[q].y,pts[q].z);F.ends.setXY(nf,a,b);F.birth.setX(nf,t0+q*dt);F.pair.setX(nf,k);F.lvl.setX(nf,lvl);nf++}
+  mark(dF,s,nf)}
+function addTip(p,a,b,k,birth,size){if(nt>=MAXT)return;TP.loc.setXYZ(nt,p.x,p.y,p.z);TP.ends.setXY(nt,a,b);TP.birth.setX(nt,birth);TP.pair.setX(nt,k);TP.size.setX(nt,size);mark(dT,nt,nt+1);nt++}
+/* дендритное ветвление: ветка → веточки → волоски, на части кончиков светящиеся шарики */
+function branches(pts,a,b,k,birthAt,count,len,step,depth,lvl,tipSize){
+  for(let c=0;c<count;c++){
+    const i=1+(Math.random()*(pts.length-2)|0),p=pts[i],t=pts[Math.min(pts.length-1,i+1)].clone().sub(p).normalize();
+    let side=V(rnd(-1,1),rnd(-1,1),rnd(-1,1));side.addScaledVector(t,-side.dot(t)).normalize();
+    const dir=side.addScaledVector(t,rnd(.4,1.2)).normalize(),dt=.07;
+    const w=walk(p,null,step,len*rnd(.5,1.2)|0,dir,.6),b0=birthAt(i)+rnd(.3,2);addFiber(w,a,b,k,b0,dt,lvl);
+    if(Math.random()<.28)addTip(w[w.length-1],a,b,k,b0+w.length*dt,tipSize*rnd(.6,1.3));
+    if(depth>0)branches(w,a,b,k,j=>b0+j*dt,rnd(1,3.5)|0,len*.55,step*.9,depth-1,lvl*.55,tipSize*.75);
+  }}
+function addCord(k,fromB,radius,dur){
+  const [a,b]=PAIRS[k];
+  const raw=walk(V(0,rnd(-.03,.03),rnd(-.03,.03)),V(1,rnd(-.03,.03),rnd(-.03,.03)),.016,170,V(1,0,0).addScaledVector(randPerp(),rnd(.35,.9)),.3);
+  if(fromB)raw.forEach(p=>p.x=1-p.x);
+  const M=raw.length,RS=8;if(nc+M*RS>MAXC||ni+(M-1)*RS*6>MAXI)return;
+  const t0=simT,bAt=i=>t0+i/(M-1)*dur,sd=Math.random()*6.283;
+  let nrm=null;const s0=nc,i0=ni;
+  for(let i=0;i<M;i++){
+    const t=raw[Math.min(M-1,i+1)].clone().sub(raw[Math.max(0,i-1)]).normalize();
+    if(!nrm){nrm=V(0,1,0).cross(t);if(nrm.length()<.1)nrm=V(0,0,1).cross(t);nrm.normalize()}
+    const bi=t.clone().cross(nrm).normalize();nrm=bi.clone().cross(t).normalize();
+    /* толщина неровная: толще у спор, тоньше в середине, с узелками */
+    const u=i/(M-1),r=radius*(.45+.55*Math.abs(Math.cos(u*Math.PI)))*(.8+.2*Math.sin(u*37+sd)+.12*Math.random());
+    for(let q=0;q<RS;q++){const an=q/RS*6.283,dx=Math.cos(an),dy=Math.sin(an);
+      C.loc.setXYZ(nc,raw[i].x,raw[i].y,raw[i].z);
+      C.rad.setXYZ(nc,(nrm.x*dx+bi.x*dy)*r,(nrm.y*dx+bi.y*dy)*r,(nrm.z*dx+bi.z*dy)*r);
+      C.ends.setXY(nc,a,b);C.birth.setX(nc,bAt(i));C.pair.setX(nc,k);C.seed.setX(nc,sd+q*.9);nc++}
+  }
+  const ix=cIdx.array;
+  for(let i=0;i<M-1;i++)for(let q=0;q<RS;q++){const A=s0+i*RS+q,B=s0+i*RS+(q+1)%RS,Cc=A+RS,D=B+RS;ix[ni++]=A;ix[ni++]=Cc;ix[ni++]=B;ix[ni++]=B;ix[ni++]=Cc;ix[ni++]=D}
+  mark(dC,s0,nc);mark(dI,i0,ni);
+  const st=stageOf(bond[k]);
+  branches(raw,a,b,k,bAt,[0,4,7,10][st],30,.011,st>=2?2:1,1,.05);
+  const cd={pts:raw,t0,end:t0+dur};cordList[k].push(cd);
+  if(st===3&&cordList[k].length>2)for(let z=0;z<3;z++){ /* перемычки между тяжами */
+    const o=cordList[k][Math.random()*(cordList[k].length-1)|0].pts,p1=raw[Math.random()*M|0],p2=o[Math.random()*o.length|0];
+    addFiber(walk(p1,p2,.012,90,p2.clone().sub(p1),.5),a,b,k,t0+dur+rnd(0,3),.06,1)}
+}
+function addDiscovery(k){const [a,b]=PAIRS[k];
+  for(const fromB of [0,1]){const reach=rnd(.2,.5);const w=walk(V(0,0,0),V(reach,rnd(-.15,.15),rnd(-.15,.15)),.012,80,V(1,0,0).addScaledVector(randPerp(),.8),.6);
+    if(fromB)w.forEach(p=>p.x=1-p.x);addFiber(w,a,b,k,simT,.06,1);addTip(w[w.length-1],a,b,k,simT+w.length*.06,.06);
+    branches(w,a,b,k,()=>simT+1,2,14,.01,1,.6,.04)}}
+/* колония вокруг споры: радиальный дендрит */
+function addColony(i,n){for(let c=0;c<n;c++){const d=V(rnd(-1,1),rnd(-.6,.6),rnd(-1,1)).normalize();
+  const w=walk(d.clone().multiplyScalar(.12),null,.04,rnd(8,24)|0,d,.45),b0=simT+rnd(0,6);addFiber(w,i,i,-1,b0,.12,1);
+  branches(w,i,i,-1,j=>b0+j*.12,rnd(1,3)|0,10,.035,1,.6,.05)}}
+
+/* ---------- симуляция комнаты ---------- */
+let nextGroup=0;
+function regroup(){
+  const ids=[...Array(N).keys()].sort(()=>Math.random()-.5),groups=[];
+  for(const id of ids){
+    const w=groups.map(g=>g.length>=4?0:.35+g.reduce((s,m)=>s+bond[PI[id*N+m]],0)/40);
+    let r=Math.random()*(w.reduce((s,v)=>s+v,0)+1),pick=-1;for(let g=0;g<w.length;g++){r-=w[g];if(r<0){pick=g;break}}
+    pick<0?groups.push([id]):groups[pick].push(id)}
+  for(const g of groups){const gx=rnd(1.5,8.5),gz=rnd(1.5,8.5);
+    g.forEach((id,n)=>{const a=n/g.length*6.283+rnd(0,.5),r=g.length>1?.45+.1*g.length:0;room[id].tx=gx+Math.cos(a)*r;room[id].tz=gz+Math.sin(a)*r})}
+  nextGroup=simT+rnd(6,13)}
+function simRoom(dt){
+  if(simT>nextGroup)regroup();
+  for(const p of room){const dx=p.tx-p.x,dz=p.tz-p.z,d=Math.hypot(dx,dz);if(d>.05){const s=Math.min(d,.8*dt);p.x+=dx/d*s;p.z+=dz/d*s}}
+  PAIRS.forEach(([i,j],k)=>{const d=Math.hypot(room[i].x-room[j].x,room[i].z-room[j].z)+rnd(-.12,.12);dist[k]+=(d-dist[k])*Math.min(1,dt*4);close[k]=close[k]?(d<1.9?1:0):(d<1.4?1:0)})}
+
+/* ---------- ESP32 ---------- */
+const rssi=new Float32Array(15).fill(-100),seen=new Float64Array(15);const THR=-65;
+function serialStep(dt){const now=performance.now();
+  PAIRS.forEach((_,k)=>{const live=now-seen[k]<4000,d=live?Math.min(8,Math.max(.3,10**((-59-rssi[k])/22))):6;
+    dist[k]+=(d-dist[k])*Math.min(1,dt*2);close[k]=live&&rssi[k]>THR?1:0})}
+async function connect(){
+  const st=$('status');
+  if(!('serial' in navigator)){st.textContent='Web Serial здесь недоступен: откройте страницу файлом в Chrome на ноутбуке с хабом';return}
+  try{const port=await navigator.serial.requestPort();await port.open({baudRate:115200});
+    mode='ser';setMode();st.textContent='ESP32 подключён, жду данные…';
+    const rd=port.readable.pipeThrough(new TextDecoderStream()).getReader();let b='';
+    for(;;){const{value,done}=await rd.read();if(done)break;b+=value;let p;
+      while((p=b.indexOf('\n'))>=0){const ln=b.slice(0,p).trim();b=b.slice(p+1);const m=ln.match(/^(\d),(\d),(-?\d+)$/);if(!m)continue;
+        const a=+m[1],c=+m[2],v=+m[3];if(a===c||a>=N||c>=N)continue;const k=PI[a*N+c],now=performance.now();
+        rssi[k]=now-seen[k]>4000?v:rssi[k]*.75+v*.25;seen[k]=now;st.textContent=`ESP32: ${NAMES[a]}↔${NAMES[c]} ${v} dBm`}}
+  }catch(e){st.textContent='Не удалось открыть порт: '+e.message}}
+
+/* ---------- раскладка по попарным расстояниям ---------- */
+function layoutStep(dt){
+  for(let it=0;it<6;it++){
+    PAIRS.forEach(([i,j],k)=>{const dx=lay[j].x-lay[i].x,dz=lay[j].z-lay[i].z,d=Math.max(.05,Math.hypot(dx,dz)),w=dist[k]>5.5?.25:1,f=.08*w*(d-dist[k])/d;
+      lay[i].x+=dx*f;lay[i].z+=dz*f;lay[j].x-=dx*f;lay[j].z-=dz*f});
+    let mx=0,mz=0;lay.forEach(p=>{mx+=p.x/N;mz+=p.z/N});lay.forEach(p=>{p.x-=mx;p.z-=mz;const r=Math.hypot(p.x,p.z);if(r>4.6){p.x*=4.6/r;p.z*=4.6/r}})}
+  lay.forEach((p,i)=>{const t=V(p.x*SC,YOFF[i]+Math.sin(simT*.2+i)*.25,p.z*SC);disp[i].lerp(t,Math.min(1,dt*1.5));U.uS.value[i].copy(disp[i])})}
+
+/* ---------- рост ---------- */
+const INTV=[2.5,6,4.5,5];
+function grow(dt){
+  for(let k=0;k<15;k++){
+    if(close[k]&&!wasClose[k])enc[k]++;wasClose[k]=close[k];
+    const g=U.uAct.value;g[k]+=((close[k]?1:0)-g[k])*Math.min(1,dt*1.5);
+    if(!close[k])continue;
+    bond[k]+=dt;const st=stageOf(bond[k]);acc[k]+=dt;
+    if(acc[k]>INTV[st]){acc[k]-=INTV[st];
+      if(st===0)addDiscovery(k);
+      else{const r=[0,.05,.07,.09][st]*rnd(.7,1.3);addCord(k,Math.random()<.5,r,rnd(10,16));if(Math.random()<.3)addColony(PAIRS[k][Math.random()<.5?0:1],2)}}
+  }}
+
+/* ---------- импульсы ---------- */
+const pulses=[];
+function pairToWorld(k,p,out){const [a,b]=PAIRS[k],A=disp[a],B=disp[b],ax=B.clone().sub(A),L=Math.max(ax.length(),.001),an=ax.clone().divideScalar(L);
+  let e1=an.clone().cross(V(0,1,0));if(e1.length()<.15)e1=an.clone().cross(V(1,0,0));e1.normalize();const e2=an.clone().cross(e1);
+  return out.copy(A).addScaledVector(ax,p.x).addScaledVector(e1,L*p.y).addScaledVector(e2,L*p.z)}
+const tmp=V(0,0,0);
+function updatePoints(rdt,now){
+  for(let k=0;k<15;k++)if(close[k]&&stageOf(bond[k])>=1&&Math.random()<rdt*1.2*speed**.5){
+    const ok=cordList[k].filter(c=>c.end<simT);if(ok.length&&pulses.length<MAXP-N)pulses.push({k,c:ok[Math.random()*ok.length|0].pts,u:0,s:rnd(.25,.5),f:Math.random()<.5})}
+  let n=0;
+  disp.forEach((p,i)=>{let tot=0,live=0;for(let j=0;j<N;j++)if(j!==i){tot+=bond[PI[i*N+j]];live=Math.max(live,U.uAct.value[PI[i*N+j]])}
+    P.position.setXYZ(n,p.x,p.y,p.z);P.size.setX(n,(.7+Math.min(tot/120,.8))*(1+.08*Math.sin(now/900+i)));
+    P.col.setXYZ(n,.7*(1-live)+.9*live,.65*(1-live)+.62*live,.55*(1-live)+.3*live);n++});
+  for(let k=0;k<15;k++)for(const c of cordList[k]){if(c.end<=simT||n>=MAXP-1)continue;
+    const u=Math.max(0,(simT-c.t0)/(c.end-c.t0))*(c.pts.length-1),i=Math.min(c.pts.length-2,u|0),fr=u-i,a=c.pts[i],b=c.pts[i+1];
+    pairToWorld(k,V(a.x+(b.x-a.x)*fr,a.y+(b.y-a.y)*fr,a.z+(b.z-a.z)*fr),tmp);P.position.setXYZ(n,tmp.x,tmp.y,tmp.z);P.size.setX(n,.45);P.col.setXYZ(n,1,.8,.5);n++}
+  for(let q=pulses.length-1;q>=0;q--){
+    const z=pulses[q];if(!paused)z.u+=z.s*.016*speed;if(z.u>=1||n>=MAXP){pulses.splice(q,1);continue}
+    const m=z.c.length-1,u=(z.f?z.u:1-z.u)*m,i=Math.min(m-1,u|0),fr=u-i,a=z.c[i],b=z.c[i+1];
+    pairToWorld(z.k,V(a.x+(b.x-a.x)*fr,a.y+(b.y-a.y)*fr,a.z+(b.z-a.z)*fr),tmp);
+    const f=Math.sin(z.u*Math.PI);P.position.setXYZ(n,tmp.x,tmp.y,tmp.z);P.size.setX(n,.55*f+.1);P.col.setXYZ(n,1*f,.72*f,.36*f);n++}
+  pg.setDrawRange(0,n);for(const k in P)P[k].needsUpdate=true}
+
+function flush(){
+  const up=(attrs,d)=>{if(d[1]<=d[0])return;for(const a of attrs){a.updateRange.offset=d[0]*a.itemSize;a.updateRange.count=(d[1]-d[0])*a.itemSize;a.needsUpdate=true}d[0]=1e9;d[1]=0};
+  up(Object.values(C),dC);up([cIdx],dI);up(Object.values(F),dF);up(Object.values(TP),dT);cg.setDrawRange(0,ni);fg.setDrawRange(0,nf);tg.setDrawRange(0,nt)}
+
+/* ---------- камера: медленный облёт ---------- */
+let th=.6,ph=.42,drag=null;
+stage.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;drag={x:e.clientX,y:e.clientY,th,ph};stage.setPointerCapture(e.pointerId)});
+stage.addEventListener('pointermove',e=>{if(!drag)return;th=drag.th-(e.clientX-drag.x)*.005;ph=Math.max(-.5,Math.min(1.45,drag.ph+(e.clientY-drag.y)*.004))});
+stage.addEventListener('pointerup',()=>drag=null);
+function camera(t){if(!drag)th+=.0011;const r=20+1.5*Math.sin(t*.05);cam.position.set(Math.cos(th)*Math.cos(ph)*r,Math.sin(ph)*r,Math.sin(th)*Math.cos(ph)*r);cam.lookAt(0,0,0)}
+
+function size(){const w=stage.clientWidth,h=stage.clientHeight;R.setSize(w,h,false);comp.setSize(w,h);cam.aspect=w/h;cam.updateProjectionMatrix();
+  U.uPx.value=h*R.getPixelRatio()*.5*cam.projectionMatrix.elements[5];
+  const d=Math.min(w,h)*.94;$('rim').style.width=$('rim').style.height=d+'px';
+  view.style.clipPath=$('hero').classList.contains('petri')?`circle(${d/2}px at 50% 50%)`:'none'}
+const ro=new ResizeObserver(size);ro.observe(stage);
+
+/* ---------- панель данных ---------- */
+const fmt=s=>{s=Math.floor(s);return Math.floor(s/60)+':'+String(s%60).padStart(2,'0')};
+function panel(){const L=PAIRS.map((p,k)=>({p,k,v:bond[k]})).sort((a,b)=>b.v-a.v),mx=Math.max(1,L[0].v);
+  $('pairs').innerHTML=L.map(({p,k,v})=>{const st=stageOf(v);return `<div class="pair${close[k]?' live':''}"><b>${NAMES[p[0]]}–${NAMES[p[1]]}</b><div class="bar"><i style="width:${(v/mx*100).toFixed(1)}%"></i></div><span>${fmt(v)}</span><span></span><em>${st<0?'не встречались':STAGES[st]} · встреч ${enc[k]} · ${dist[k].toFixed(1)} м</em></div>`}).join('')}
+
+/* ---------- цикл ---------- */
+function step(dt){simT+=dt;U.uTime.value=simT;mode==='sim'?simRoom(dt):serialStep(dt);layoutStep(dt);grow(dt)}
+let last=performance.now(),tick=0;
+function frame(now){const rdt=Math.min(.05,(now-last)/1000);last=now;
+  if(!paused)step(rdt*speed);
+  U.uReal.value=now/1000;camera(now/1000);updatePoints(rdt,now);flush();comp.render();
+  if(++tick%20===0)panel();requestAnimationFrame(frame)}
+
+/* ---------- управление ---------- */
+function setMode(){$('bSim').classList.toggle('on',mode==='sim');$('bSer').classList.toggle('on',mode==='ser')}
+$('bSim').onclick=()=>{mode='sim';setMode();regroup();$('status').textContent='Симуляция: шесть человек условно ходят по комнате 10×10 м, встречи придуманы'};
+$('bSer').onclick=connect;
+$('bSpd').onclick=e=>{speed=speed===1?3:speed===3?8:1;e.target.textContent='Скорость ×'+speed};
+$('bPause').onclick=e=>{paused=!paused;e.target.textContent=paused?'Продолжить':'Пауза';e.target.classList.toggle('on',paused)};
+$('bPetri').onclick=e=>{$('hero').classList.toggle('petri');e.target.classList.toggle('on');size()};
+const clean=v=>{stage.classList.toggle('clean',v);$('hero').querySelector('.ctrl').style.display=v?'none':'';$('panel').style.display=v?'none':''};
+$('bClean').onclick=()=>clean(true);$('show').onclick=()=>clean(false);
+addEventListener('keydown',e=>{if(e.key==='h'||e.key==='р')clean(!stage.classList.contains('clean'))});
+$('bFull').onclick=()=>{try{$('hero').requestFullscreen().catch(()=>{$('status').textContent='Полный экран здесь недоступен: откройте страницу отдельно'})}catch(e){}};
+$('bReset').onclick=()=>{nc=ni=nf=nt=0;cg.setDrawRange(0,0);fg.setDrawRange(0,0);tg.setDrawRange(0,0);bond.fill(0);enc.fill(0);acc.fill(0);wasClose.fill(0);U.uAct.value.fill(0);cordList.forEach(l=>l.length=0);pulses.length=0;simT=0;for(let i=0;i<N;i++)addColony(i,14);regroup()};
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText($(b.dataset.c).textContent);b.textContent='Скопировано'}catch(e){b.textContent='Выделите вручную'}setTimeout(()=>b.textContent='Копировать',1600)});
+
+/* старт: маленькие колонии и короткий прогрев, дальше всё растёт на глазах */
+for(let i=0;i<N;i++)addColony(i,14);
+regroup();for(let s=0;s<120;s++)step(.1);
+size();panel();requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

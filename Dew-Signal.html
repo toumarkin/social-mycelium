@@ -1,0 +1,501 @@
+<!doctype html><html lang="en"><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Social Mycelium · Dew</title>
+<style>
+*{box-sizing:border-box}#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}#labels span{position:absolute;background:#071213dc;border:1px solid #ffe2c578;color:#ffe2c5;font:13px monospace;border-radius:30px;padding:5px 10px}.hide #labels{display:none}body{background:#030607;color:#efebe0;margin:0;font:15px/1.5 system-ui;--line:#ffffff22;--bg2:#091014;--mute:#adc0be}canvas{display:block;width:100%;height:100dvh;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
+header,footer{z-index:1}aside{z-index:3}#back{z-index:2}body:not(.hide):before{position:fixed;inset:0;pointer-events:none;content:"";background:linear-gradient(#010406ad,transparent 17%,transparent 80%,#010406ac)}header,footer{text-shadow:0 1px 6px #000,0 1px 10px #000;position:absolute;left:3.4%;right:3.4%;display:flex;justify-content:space-between;align-items:center;pointer-events:none}header{top:4%}footer{bottom:4%;flex-wrap:wrap;gap:10px}h1{font:normal clamp(24px,3vw,52px)/1 Georgia;letter-spacing:-.045em;margin:0}i,small{color:#f4ac70}small,#stats{font:11px monospace;letter-spacing:.13em;text-transform:uppercase}#stats{text-align:right;line-height:1.8}button{pointer-events:auto;color:inherit;font:13px system-ui;background:#081112ab;border:1px solid #d1ece530;border-radius:32px;padding:10px 16px;cursor:pointer}button:hover,button:focus-visible{border-color:#ffc192;color:#ffc192}nav{display:flex;gap:5px;flex-wrap:wrap}
+aside{position:fixed;top:0;right:0;width:min(430px,100%);height:100dvh;padding:25px;background:#081012f5;overflow:auto;backdrop-filter:blur(20px)}.row{display:grid;grid-template-columns:40px 1fr 53px 20px 32px;gap:10px;align-items:center;font:12px monospace;border-bottom:1px solid #ffffff14;padding:9px 0}.row div{background:#233336}.row span{display:block;height:2px;background:currentColor}.active{color:#ffac60}
+p,li{color:#b8c5c5}pre{overflow:auto}h2{font:28px Georgia}#exit{float:right}.hide header,.hide footer,.hide aside{display:none}.hide canvas{cursor:none}.dish canvas{clip-path:circle(49vmin)}.dish{background:black}#hint{font-size:12px;color:#b0bfba}#back{position:absolute;right:2%;bottom:2%;opacity:0}.hide #back:hover,.hide #back:focus{opacity:1}body:not(.hide) #back{display:none}
+@media(max-width:740px){#hint{display:none}button{padding:10px 12px}#stats,small{font-size:9px}header{top:3%}footer{bottom:3%}}
+footer nav{margin-left:auto}#stats{display:none}#drawer h3{font:20px Georgia;margin:26px 0 6px}#drawer ol{padding-inline-start:18px;margin:6px 0 0}#drawer ol li{font-size:12px;margin-bottom:6px;color:#9fb1b0}#drawer ol a{color:#ffc192}.legend{color:#d8dcd4;line-height:1.6}
+</style>
+<canvas id="field" aria-label="Interactive mycelium of six participants"></canvas>
+<div id="labels" hidden></div><header><div><h1>Social <i>Mycelium</i></h1></div><div id="stats"></div></header>
+<footer><div id="hint" hidden></div>
+<nav><button id="pause">Ⅱ　Pause</button><button id="zoom">Macro</button><button id="data">Data</button><button id="full">Show</button></nav></footer>
+<button id="back">Back</button>
+<aside id="drawer"><button id="exit">Close ×</button><h2>Social Mycelium</h2>
+<h3 style="margin-top:8px">View</h3>
+<nav><button id="ids">Labels A–F</button><button id="film">Auto camera · off</button><button id="mask">Petri dish</button><button id="save">Save PNG</button></nav>
+<p>H hides the interface · Space pauses · scroll zooms · double-click returns to the wide view.</p>
+<h3>Sensors</h3>
+<p>Run <code>python3 mac_hub.py</code> in Terminal, press “Listen via Mac”, then switch the sensors on.</p>
+<nav><button id="mac">Listen via Mac</button><button id="demo">Demo</button><button id="rate">×1</button><button id="reset">Restart</button></nav>
+<p id="status" role="status">Waiting for mac_hub.py</p>
+<div id="health"></div><p id="counts"></p>
+<style>#mac{background:#ffc58c;color:#14110e;font-weight:bold}#log{white-space:pre-wrap;overflow-wrap:anywhere;color:#b4dbce;background:#03090a;padding:12px;font-size:12px}#health{display:flex;justify-content:space-between;gap:4px}#health b{color:#879395;border:1px solid #384245;border-radius:7px;padding:7px 0;flex:1;text-align:center}#health b.ok{color:#97ffd2;border-color:#4c9c7b}#status{color:#ffcd98}button:disabled{opacity:.5;cursor:default}code{color:#ffcd98}</style>
+<small>Pair · time together · meetings · metres</small><div id="rows"></div>
+<h3>About</h3>
+<p class="legend">Six visitors carry small Bluetooth sensors. When two of them stand close, mycelium starts to grow between their spores. The longer they stay together, the denser and thicker the bond becomes. When they part, growth pauses, but nothing disappears. Over an evening the room grows one organism: a living record of who spent time with whom.</p>
+<p class="legend">The piece builds on research showing that being physically near each other is one of the strongest predictors of friendship: neighbours who live closest become friends most often, students seated side by side by chance stay closer a year later, and turning an acquaintance into a close friend takes hundreds of hours together. Here those hours become visible matter. It is an artwork, not a measurement: Bluetooth distance is approximate, and closeness alone does not make a friendship.</p>
+<ol>
+<li>Festinger, Schachter &amp; Back (1950). Social Pressures in Informal Groups. <a target="_blank" rel="noopener" href="https://en.wikipedia.org/wiki/Propinquity">Propinquity</a></li>
+<li>Back, Schmukle &amp; Egloff (2008). Becoming friends by chance. Psychological Science. <a target="_blank" rel="noopener" href="https://www.eurekalert.org/pub_releases/2008-06/afps-fbc060208.php">Summary</a></li>
+<li>Hall (2018). How many hours does it take to make a friend? Journal of Social and Personal Relationships. <a target="_blank" rel="noopener" href="https://news.ku.edu/2018/03/06/study-reveals-number-hours-it-takes-make-friend">Summary</a></li>
+<li>Rohrer et al. (2021). Proximity can induce diverse friendships. PLOS ONE. <a target="_blank" rel="noopener" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8357142">Article</a></li>
+</ol>
+<details><summary>Hub log</summary><pre id="log">—</pre></details>
+<details><summary>Hardware and firmware</summary>
+<style>.cb{position:relative;margin:16px 0 28px}.cb pre{background:#091014;border:1px solid #ffffff22;border-radius:12px;padding:18px;font-size:12px;line-height:1.5;margin:0}.cb button{position:absolute;right:10px;top:10px}.hwl{padding-inline-start:20px}.hwl li{margin-bottom:8px}</style>
+<ul class="hwl">
+<li><b>6 × Seeed Studio XIAO ESP32C6</b> worn by people, with a 3.7 V LiPo of at least 400 mAh soldered to the BAT pads.</li>
+<li><b>A Mac with Bluetooth</b> runs <code>mac_hub.py</code>, which listens to all six sensors and passes their readings to this page.</li>
+<li>Arduino IDE, board core “esp32 by Espressif” 3.x, board XIAO_ESP32C6, Tools → Partition Scheme → Huge APP. Give every sensor its own <code>MY_ID</code> from 0 to 5.</li>
+</ul>
+<div class="cb"><button data-c="c1">Copy</button><pre id="c1">// Social Mycelium sensor (x6). Board: XIAO_ESP32C6 (or C3), core "esp32 by Espressif" 3.x
+// Tools &gt; Partition Scheme &gt; Huge APP. Give every sensor its own MY_ID (0..5) before uploading.
+// The sensor advertises the name MYC-&lt;id&gt; and, in the same Bluetooth packet,
+// who it hears and how loud. The Mac (mac_hub.py) listens to these packets.
+
+#include &lt;BLEDevice.h&gt;
+#include &lt;BLEScan.h&gt;
+#include &lt;BLEAdvertising.h&gt;
+
+#define MY_ID 0   // 0..5, unique for every sensor
+
+BLEScan* scan;
+BLEAdvertising* adv;
+String name;
+uint8_t heard[6];   // -RSSI of each neighbour during the last second, 255 = not heard
+
+void advertise() {
+  // manufacturer data: FF FF 'M' &lt;sensor letter&gt; &lt;6 values&gt;
+  String m;
+  m += (char)0xFF; m += (char)0xFF; m += 'M'; m += (char)('A' + MY_ID);
+  for (int j = 0; j &lt; 6; j++) m += (char)heard[j];
+  BLEAdvertisementData d;
+  d.setFlags(0x06);
+  d.setName(name);
+  d.setManufacturerData(m);
+  adv-&gt;stop();
+  adv-&gt;setAdvertisementData(d);
+  adv-&gt;start();
+}
+
+void setup() {
+  Serial.begin(115200);
+  name = "MYC-" + String(MY_ID);
+  BLEDevice::init(name);
+  adv = BLEDevice::getAdvertising();
+  adv-&gt;setMinInterval(0x20);   // ~20-30 ms: the hub hears each sensor many times per second
+  adv-&gt;setMaxInterval(0x30);
+  memset(heard, 255, sizeof(heard));
+  advertise();
+
+  scan = BLEDevice::getScan();
+  scan-&gt;setActiveScan(false);
+  scan-&gt;setInterval(100);
+  scan-&gt;setWindow(30);        // listen 30% of the time, leave the radio free to advertise
+}
+
+void loop() {
+  memset(heard, 255, sizeof(heard));
+  BLEScanResults* res = scan-&gt;start(1, false);   // listen for 1 second
+  for (int k = 0; k &lt; res-&gt;getCount(); k++) {
+    BLEAdvertisedDevice d = res-&gt;getDevice(k);
+    String n = d.getName();
+    if (!n.startsWith("MYC-")) continue;
+    int id = n.substring(4).toInt();
+    if (id &lt; 0 || id &gt; 5 || id == MY_ID) continue;
+    int r = -d.getRSSI();                    // 30..100
+    if (r &lt; 1) r = 1;
+    if (r &gt; 254) r = 254;
+    if (r &lt; heard[id]) heard[id] = r;        // keep the strongest signal
+  }
+  scan-&gt;clearResults();
+  advertise();
+
+  for (int j = 0; j &lt; 6; j++)               // for checking in the Serial Monitor
+    if (heard[j] != 255) Serial.printf("%d,%d,%d\n", MY_ID, j, -(int)heard[j]);
+}</pre></div>
+</details></aside>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),cv=$('field'),gl=cv.getContext('webgl2',{alpha:false,antialias:false});
+if(!gl){$('hint').textContent='Please enable WebGL 2';alert('This piece needs WebGL 2')}
+const program=gl.createProgram();
+function shader(type,src){let sh=gl.createShader(type);gl.shaderSource(sh,'#version 300 es\nprecision highp float;\n'+src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(program,sh)}
+shader(gl.VERTEX_SHADER,`
+layout(location=0) in vec3 p;
+layout(location=1) in vec4 ink;
+layout(location=2) in float u;
+uniform vec3 origin,axis,eye;
+uniform vec4 camera,info;
+uniform vec2 res;
+uniform float roll;
+out vec3 color;
+out float kind,blur;
+uniform float maturity;
+out vec4 lens;
+void main(){
+float t=info.x,age=info.y;
+float growth=1.;
+float swell=ink.z==4.?smoothstep(ink.w,ink.w+5.+ink.x*17.,maturity):1.;
+if(swell<=0.){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;}
+if(age==20000.&&ink.z!=4.){
+ growth=smoothstep(0.,.035,info.z)* (1.-smoothstep(info.z*.99,info.z*1.45+.001,length(p)));
+ if(growth<.001){gl_Position=vec4(2.,2.,2.,1.);gl_PointSize=1.;return;}
+}
+if(ink.w>age){gl_Position=vec4(2,2,2,1);gl_PointSize=1.;return;}
+vec3 x=p;
+float wave=0.;
+if(age<10000.){
+vec3 a=normalize(axis+vec3(.00001)),b=normalize(cross(vec3(0,0,1),a));
+x=axis*u+(a*p.x+b*p.y+cross(a,b)*p.z)*mix(.42,1.,smoothstep(0.,3.,length(axis)));
+float d=fract(t*.22+info.w)*1.5-.25-u;
+float front=min(u,1.-u)*12.;
+wave=info.z*(exp(-pow(abs(age-front)*2.8,2.))*2.2+exp(-d*d*390.)*smoothstep(6.,7.,age));
+}else if(u<0.){x+=.19*sin(t*vec3(.14,.21,.06)+p.zxy);}
+else if(age==20000.){x*=1.+.022*sin(t*1.42+info.w+length(x)*2.);}
+x+=origin-eye;
+x.xz=mat2(cos(camera.x),sin(camera.x),-sin(camera.x),cos(camera.x))*x.xz;
+x.yz=mat2(cos(camera.y),sin(camera.y),-sin(camera.y),cos(camera.y))*x.yz;
+float scale=camera.z*15./max(4.,15.-x.z);
+x.xy=mat2(cos(roll),sin(roll),-sin(roll),cos(roll))*x.xy;
+gl_Position=vec4(x.xy*scale*2./res,0,1);
+kind=ink.z;
+float size=ink.x*scale;
+if(age==20000.)size*=mix(.04,1.,smoothstep(0.,1.2,info.z));
+if(age<10000.&&kind!=4.)size*=(1.+wave*.6)*(1.+.3*log(1.+age/120.));
+if(kind==4.)size=ink.x*scale*sqrt(swell)*(.36+.64*growth);
+float coc=max(0.,abs(x.z)-camera.w)*scale*.046;
+blur=coc/max(size,.1);
+float diam=max(1.3,sqrt(size*size+coc*coc));
+gl_PointSize=diam;
+lens=vec4(diam,ink.y,swell*growth/(1.+blur*blur),wave);
+vec3 pearl=mix(vec3(.34,.65,.71),vec3(1.,.90,.71),smoothstep(-1.6,.9,x.z));
+vec3 c=kind<.5?pearl:vec3(1.,.37,.084);
+if(kind>2.5)c=vec3(.15,.39,.42);
+color=(c*(kind<.5?.49:.78)+wave*vec3(2.8,.75,.095))*ink.y*min(1.,pow(size/diam,1.45))*clamp(.85+x.z*.13,.25,1.25);
+color*=growth*smoothstep(0.,.22,age-ink.w);
+if(age<10000.)color*=.48+.52*info.z;
+if(age==30000.)color*=info.z;
+}`);
+shader(gl.FRAGMENT_SHADER,`
+in vec3 color;
+in float kind,blur;
+in vec4 lens;
+uniform vec2 res;
+uniform sampler2D ground;
+out vec4 outColor;
+void main(){
+vec2 q=gl_PointCoord*2.-1.;
+if(kind==4.){
+ // A water lens bends the actual image of the underlying fibres.
+ // Out of focus it turns into a soft disc, like the fibres around it.
+ float cd=blur/sqrt(1.+blur*blur),softness=clamp(cd*2.6,0.,1.);
+ vec2 v=q;
+ v.x+=.095*q.y*sin(lens.y*9.);
+ v.y*=1.+.065*lens.y+.075*v.x;
+ v.x*=1.04+.10*v.y+.065*cos(lens.y*8.);
+ float r=length(v);
+ if(r>=1.)discard;
+ float z=sqrt(max(.0,1.-r*r));
+ vec2 offset=vec2(q.x,-q.y)*lens.x*.5;
+ vec3 behind=texture(ground,(gl_FragCoord.xy-offset*(.42+.74*r*r*r))/res).rgb;
+ vec3 N=normalize(vec3(v,z));
+ vec3 L=normalize(vec3(-.62+.14*lens.y,-.85,1.));
+ float spec=pow(max(0.,dot(N,normalize(L+vec3(0.,0.,1.)))),92.);
+ float fresnel=pow(1.-z,2.);
+ float arc=exp(-pow(abs(r-.78)*8.,2.))*pow(max(0.,dot(v,normalize(vec2(.55,.83)))/max(r,.001)),5.);
+ float sky=exp(-pow(abs(r-.83)*10.,2.))*max(0.,-v.y-.24*v.x);
+ vec3 hue=mix(vec3(.72,.42,.14),vec3(.95,.68,.29),lens.y);
+ vec3 c=behind*mix(vec3(.82,.69,.52),vec3(.94),z)*.73+hue*(.07+.12*v.y+.8*arc+.16*lens.w);
+ c+=(vec3(.72,.9,1.)*(.5*sky+.23*fresnel)+vec3(1.,.96,.86)*spec*1.7)*(1.-softness);
+ c=mix(c,hue*(.26+.14*z)+behind*.2,softness);
+ float a=lens.z*(1.-smoothstep(max(.05,1.-max(2./lens.x,cd*1.9)),1.,r));
+ outColor=vec4(c,a);return;
+}
+float d=dot(q,q);if(d>1.)discard;
+vec3 c=color*(1.-smoothstep(.05,1.,d));
+if(kind>1.5)c=color*pow(1.-sqrt(d),3.);
+outColor=vec4(c,1.);}
+`);
+gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+gl.useProgram(program);gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_COLOR);
+let loc={};for(let k of ['origin','axis','eye','camera','info','res'])loc[k]=gl.getUniformLocation(program,k);
+let seed=9317;
+const R=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),S=()=>2*R()-1,
+{sin,cos,hypot,PI}=Math,add=(a,b,s=1)=>a.map((v,i)=>v+s*b[i]),mul=(a,s)=>a.map(v=>v*s),unit=a=>mul(a,1/(hypot(...a)||1)),noise=()=>[S(),S(),S()],zero=[0,0,0];
+const surface=gl.createTexture();
+gl.bindTexture(gl.TEXTURE_2D,surface);
+for(let k of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,k,gl.LINEAR);
+for(let k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,k,gl.CLAMP_TO_EDGE);
+gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+const maturity=gl.getUniformLocation(program,'maturity');
+let verts=[],forks=[];
+function finish(){
+ const base=batch(),picked=[];
+ // Only real junctions qualify. Keep each droplet away from other lenses.
+ forks.sort((a,b)=>a.birth-b.birth);
+ for(let f of forks){
+  let d=hypot(...f.p);
+  if(f.b<0&&(d<.33||d>1.55))continue;
+  if(f.b>=0&&(f.u<.14||f.u>.86))continue;
+  if(picked.some(g=>hypot(...add(g.p,f.p,-1),1.6*(g.u-f.u))<.26))continue;
+  let n=picked.length;
+  if(n>=(f.b<0?16:6))break;
+  let start=Math.max(12+n*1.85,f.birth);
+  let size=n%4===0?.095+.03*f.r:.036+.035*f.r;
+  dot(f.p,size,f.r,4,start,f.u);
+  picked.push({...f,start});
+ }
+ forks=[];base.lenses=batch();base.drops=picked;return base;
+}
+function dot(p,size,intensity,type=0,birth=-1,u=0){verts.push(...p,size,intensity,type,birth,u)}
+
+function batch(){
+let vao=gl.createVertexArray();gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(verts),gl.STATIC_DRAW);
+for(let [i,n,o] of [[0,3,0],[1,4,12],[2,1,28]]){gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,32,o)}
+let count=verts.length/8;verts=[];return {vao,count}}
+function twig(p,d,len,depth,w,b=-1,u=0){
+let steps=Math.ceil(len/.009),turn=noise(),fork=.28+R()*.38;
+for(let j=0;j<steps;j++){
+let a=j/steps;d=unit(add(add(d,noise(),.115),turn,.033));p=add(p,d,.009);
+if(b>=0)b+=.046;
+dot(p,w*(1-.55*a),.24+R()*.36,0,b,u);
+if(depth&& (j===Math.floor(steps*fork)||j===Math.floor(steps*.81))){
+ let r=Math.abs(sin(p[0]*21+p[1]*15+p[2]*9));
+ if(depth>=1)forks.push({p,b,u,r,birth:b<0?12+Math.max(0,hypot(...p)-.42)*31+r*3:Math.max(12,b+5)+r*4});
+ twig(p,unit(add(d,noise(),.94)),len*(.28+R()*.34),depth-1,w*.68,b,u);}
+if(R()<.025)dot(add(p,noise(),.021),.018,.46,0,b,u)
+}
+dot(p,.013,.33,0,b,u)}
+function colony(radius){
+dot(zero,5,.6,3);dot(zero,2,.52,2);
+for(let n=0;n<23;n++){
+let a=n*2.4,z=S(),dir=unit([cos(a),sin(a),z]),len=radius*(.45+R()*.86),bend=noise();
+for(let k=0;k<9;k++){
+let p=mul(noise(),.035),d=unit(add(dir,noise(),.25)),end=len*(.33+R()*.7);
+for(let j=0;j<end/.008;j++){
+d=unit(add(add(d,bend,.014),noise(),.074));p=add(p,d,.008);
+dot(p,.012,.155+R()*.16);
+if(R()<.032)twig(p,unit(add(d,noise(),.86)),.12+R()*.39,1,.011);
+}
+if(k<4)twig(p,d,.25+R()*.7,3,.015);
+
+}}
+for(let n=0;n<650;n++){
+let p=mul(unit(noise()),.09+R()**2*.6);
+dot(p,.015+R()*.02,.53)}
+return finish()}
+dot(zero,.134,3,0);dot(zero,.29,2.4,2);dot(zero,.85,.38,2);dot(zero,.066,4,0);
+const seedMesh=batch();
+const nodes=[[-5.28,.98,-.94],[-3.56,-1.37,.49],[-1.12,.34,.08],[1.2,1.77,-.83],[2.76,-.95,.34],[5.28,-.14,-1.3]].map((home,i)=>({home,p:home.slice(),mesh:colony([.87,1.1,1.91,.83,1.44,.78][i])}));
+function cord(){
+let bend=S()*.42,z=S()*.45,phase=R()*6;
+for(let k=0;k<70;k++){
+let born=k<6?k*.12:6+1500*((k-6)/64)**2.3,f=R()*6,r=.028+R()**2*.32,off=noise(),jitter=zero;
+for(let j=0;j<=440;j++){
+let u=j/440,a=sin(u*PI),v=u*6+f,t=born+Math.min(u,1-u)*12;
+jitter=add(mul(jitter,.965),noise(),.004);
+let p=add(jitter,[0,a*(bend+.18*sin(u*7+phase)+r*sin(v)+off[1]*.14),a*(z+r*cos(v)+off[2]*.2)]);
+dot(p,(k<6?.022:.014)+.006*sin(v*5),(k<6?.33:.16)+R()*.19,0,t,u);
+if(R()<.011)twig(p,unit(noise()),.09+R()*.44,2,.012,t,u);
+
+}}
+return finish()}
+let pairs=[];
+for(let i=0;i<6;i++)for(let j=i+1;j<6;j++)pairs.push({i,j,mesh:cord()});
+for(let n=0;n<4800;n++){let p=[S()*11,S()*7,S()*5];dot(p,.008+R()**7*.097,.1+R()*.49,0,-1,-1)}
+const dust=batch();
+let time=0,elapsed=0,paused=false,live=true,speed=1,yaw=0,pitch=0,focus=-1,zoom=1,target=1,eye=zero,drag=null,auto=true;
+const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+let manual=false;
+const seenAt=Array(6).fill(-Infinity);
+const fresh=()=>{const now=performance.now();return nodes.map((_,i)=>i).filter(i=>!live||(reader&&!stop&&now-seenAt[i]<10000))};
+function connected(q,ids){return ids.includes(q.i)&&ids.includes(q.j)}
+
+function reset(){
+seenAt.fill(-Infinity);elapsed=time=0;manual=false;drag=null;paused=false;$('pause').textContent='Ⅱ　Pause';
+look(-1);zoom=1;eye=zero;yaw=pitch=0;
+nodes.forEach(n=>{n.p=n.home.slice();n.travel=n.contact=0});
+pairs.forEach(q=>Object.assign(q,{age:0,meet:0,near:false,strength:0,seen:0,rssi:-100,d:6}));
+}
+function sample(line){
+line=line.trim();if(!line)return;
+linesIn.push(line.slice(0,150));if(linesIn.length>4)linesIn.shift();
+const beacon=line.match(/^P,([0-5])$/);
+if(beacon){lastGood=seenAt[+beacon[1]]=performance.now();return}
+let m=line.replace(/\s/g,'').match(/^([0-5]),([0-5]),(-?\d+)$/);if(!m||m[1]===m[2]||+m[3]>=0||+m[3]<-127)return;
+let q=pairs.find(q=>q.i===Math.min(+m[1],+m[2])&&q.j===Math.max(+m[1],+m[2])),now=performance.now();
+q.rssi=q.seen&&now-q.seen<10000?.75*q.rssi+.25*(+m[3]):+m[3];q.seen=now;
+seenAt[q.i]=seenAt[q.j]=now;received++;lastGood=now}
+let reader,port,received=0,lastGood=0,linesIn=[],pending=false,stop=false;
+function diagnostics(){
+ const ids=new Set(live?fresh():[]);
+ $('health').innerHTML=nodes.map((n,i)=>'<b class="'+(ids.has(i)?'ok':'')+'">'+'ABCDEF'[i]+' '+i+'</b>').join('');
+ $('log').textContent=linesIn.join('\n')||'—';
+ $('counts').textContent=live?'Readings received · '+received+'  /  IDs in 10 s · '+ids.size+' of 6':'Simulation without sensors';
+ if(reader&&!stop)$('status').textContent=ids.size?(pairs.some(q=>q.seen&&performance.now()-q.seen<10000)?'Measuring · the Mac is listening':'Signal found · waiting for readings between sensors'):lastGood?'No fresh readings. Check that the sensors are powered.':linesIn.some(l=>l.includes('HUB READY'))?'Hub ready. Waiting for sensors.':linesIn.length?'Connected. Waiting for lines like 0,1,-58.':'Connected. Waiting for data from the hub…';
+}
+function clearIO(){received=lastGood=0;linesIn=[];diagnostics()}
+function syncControls(){
+ $('mac').textContent=ws?'Disconnect Mac':'Listen via Mac';
+ $('mac').disabled=pending||stop;
+ $('demo').disabled=!!reader||pending||stop;
+ $('rate').disabled=live;
+}
+// Mac hub: mac_hub.py sends readings over a local WebSocket.
+let ws=null;
+$('mac').onclick=()=>{
+ if(ws){ws.close();return}
+ let sock;
+ try{sock=new WebSocket('ws://localhost:8765')}catch(e){$('status').textContent='Could not reach the Mac hub: '+e.message;return}
+ ws=sock;pending=true;syncControls();$('status').textContent='Connecting to mac_hub.py…';
+ sock.onopen=()=>{pending=false;reader={cancel:async()=>sock.close(),releaseLock(){}};live=true;speed=1;$('rate').textContent='×1';reset();clearIO();syncControls();$('hint').textContent='Data · the Mac is listening to the sensors'};
+ sock.onmessage=e=>String(e.data).split(/\r?\n/).forEach(sample);
+ sock.onclose=()=>{const was=!!reader;ws=null;reader=null;pending=false;syncControls();$('status').textContent=was?'Mac hub disconnected. Press “Listen via Mac” to continue.':'mac_hub.py is not answering. Run in Terminal: python3 mac_hub.py';diagnostics()};
+};
+$('demo').onclick=()=>{live=false;reset();clearIO();syncControls();$('status').textContent='Demo without sensors';$('hint').textContent='Drag the spores to steer them'};
+// Demo distances come from the same moving coordinates used by the renderer.
+const groups=[[[2,3],[0,1],[4,5]],[[1,2],[3,4]],[[0,1],[2,3],[4,5]]];
+function moveNode(n,p){
+ n.travel+=hypot(...add(p,n.p,-1));n.p=p;
+}
+function update(dt){
+let step=dt*speed;
+time+=dt;elapsed+=step;
+let forces=nodes.map(n=>{n.active=false;return zero});
+if(!live&&!manual){
+ let t=elapsed%36,round=Math.floor(elapsed/36)%groups.length;
+ let dest=nodes.map(n=>n.home.slice());
+ groups[round].forEach(([i,j],k)=>{
+ let a=nodes[i].home,b=nodes[j].home,h=Math.min(1,Math.max(0,Math.min((t-1-k*3)/5,(35-t)/5)));
+ h=h*h*(3-2*h);
+ let w=.5*(1-(1.08+.09*sin(elapsed*.7+k))/hypot(...add(b,a,-1)))*h;
+ dest[i]=add(a,add(b,a,-1),w);dest[j]=add(b,add(a,b,-1),w)
+ });
+ nodes.forEach((n,i)=>moveNode(n,add(dest[i],[.12*(sin(t*PI*4/36+i)-sin(i)),.11*(cos(t*PI*4/36+i)-cos(i)),0])));
+}
+pairs.forEach(q=>{
+ let {i,j}=q,valid=q.seen&&performance.now()-q.seen<10000;
+ let diff=add(nodes[j].p,nodes[i].p,-1),dist=hypot(...diff);
+ q.d=live?(valid?Math.min(8,10**((-59-q.rssi)/22)):6):hypot(diff[0],diff[1]);
+ let near=live?valid&&q.rssi>(q.near?-69:-65):q.d<(q.near?1.85:1.65);
+ if(near&&!q.near)q.meet++;
+ q.near=near;
+ if(near){q.age+=step;nodes[i].active=nodes[j].active=true}
+ q.strength+=(Number(near)-q.strength)*Math.min(1,dt*4);
+ if(live&&valid){
+ let pull=(dist-Math.max(1.,q.d*1.16))*.8;
+ forces[i]=add(forces[i],unit(diff),pull);forces[j]=add(forces[j],unit(diff),-pull)
+ }
+});
+nodes.forEach(n=>{if(n.active)n.contact+=step});
+if(live)nodes.forEach((n,i)=>moveNode(n,add(n.p,forces[i],Math.min(.12,dt))));
+}
+function draw(mesh,p=zero,axis=zero,age=20000,strength=0,k=0){
+gl.bindVertexArray(mesh.vao);gl.uniform3fv(loc.origin,p);gl.uniform3fv(loc.axis,axis);gl.uniform4f(loc.info,time,age,strength,k*.314);gl.drawArrays(gl.POINTS,0,mesh.count)}
+const labels=nodes.map((n,i)=>{let el=document.createElement('span');el.textContent='ABCDEF'[i]+' · '+i;$('labels').append(el);return el});
+$('ids').onclick=()=>{$('labels').hidden=!$('labels').hidden;$('drawer').hidden=true};
+function project(n){
+let [a,b,c]=add(n.p,eye,-1),u=a*cos(yaw)-c*sin(yaw),z=a*sin(yaw)+c*cos(yaw),v=b*cos(pitch)-z*sin(pitch),s=scale*15/Math.max(4,15-b*sin(pitch)-z*cos(pitch));
+if(innerWidth<innerHeight)[u,v]=[-v,u];
+return [innerWidth/2+u*s,innerHeight/2-v*s]}
+let scale,film=false,start=0,closePair=null,closeUntil=0;
+function cinema(on){film=on;start=time;$('film').textContent='Auto camera · '+(film?'on':'off');if(on){auto=true;focus=-1;target=1;$('zoom').textContent='Macro'}}
+$('film').onclick=()=>cinema(!film);
+function render(dt){
+const ids=fresh();
+if(focus>=0&&!ids.includes(focus))look(-1);
+
+let w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio,2,Math.sqrt(4200000/(w*h)));
+if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);gl.viewport(0,0,cv.width,cv.height)}
+let portrait=w<h,base=portrait?PI/2:0;
+if(auto&&!paused&&(!live||nodes.some(n=>n.travel>0))){yaw=.23*sin(time*.099);pitch=.12*sin(time*.161)}
+let ease=1-Math.exp(-dt*3);
+eye=add(eye,add(focus<0?zero:nodes[focus].p,eye,-1),ease);zoom+=(target-zoom)*ease;
+if(film&&ids.length){
+ // Auto camera: when two people are very close, glide to that pair in macro; otherwise tour the spores.
+ let best=null,limit=live?.8:1.25;
+ pairs.forEach(q=>{if(q.near&&connected(q,ids)&&q.d<limit&&(!best||q.d<best.d))best=q});
+ if(best){closePair=best;closeUntil=time+4}
+ let tEye,tZoom;
+ if(closePair&&time<closeUntil&&connected(closePair,ids)){
+  tEye=mul(add(nodes[closePair.i].p,nodes[closePair.j].p),.5);tZoom=2.8+.2*sin(time*.37);start=time-9;
+ }else{
+  closePair=null;
+  let t=(time-start)/18,phase=t%1,k=ids[Math.floor(t)%ids.length],f=Math.max(0,Math.min(1,(.44-Math.abs(phase-.5))*3.8));
+  f=f*f*(3-2*f);tEye=mul(nodes[k].p,f);tZoom=1+f*(2.1+.28*sin(time*.44));
+ }
+ let e=1-Math.exp(-dt*1.4);eye=add(eye,add(tEye,eye,-1),e);zoom+=(tZoom-zoom)*e}
+scale=(document.body.classList.contains('dish')?Math.min(w,h)/14:Math.min(Math.max(w,h)/14,Math.min(w,h)/7.8))*zoom;
+if(!$('labels').hidden)nodes.forEach((n,i)=>{labels[i].hidden=!ids.includes(i);let [x,y]=project(n);labels[i].style.transform='translate('+(x+12)+'px,'+(y-45)+'px)'});
+gl.clearColor(.009,.019,.024,1);gl.clear(gl.COLOR_BUFFER_BIT);
+gl.uniform2f(loc.res,cv.width,cv.height);gl.uniform3fv(loc.eye,eye);gl.uniform4f(loc.camera,yaw,pitch,scale*dpr,.31/zoom);
+gl.uniform1f(gl.getUniformLocation(program,'roll'),base);
+const wet=[];
+let activity=0;
+nodes.forEach((n,i)=>{
+ if(!ids.includes(i))return;
+ let g=Math.min(.32,n.travel*.095)+1.8*(1-Math.exp(-n.contact/38))+.35*Math.log(1+n.contact/300);
+ activity+=n.contact;
+ draw(seedMesh,n.p,zero,25000,0,i);
+ if(g>.001)draw(n.mesh,n.p,zero,20000,g,i);
+ if(n.contact>12)wet.push([n.contact,n.mesh.lenses,n.p,zero,20000,g,i]);
+});
+if(activity>0)draw(dust,zero,zero,30000,Math.min(1,activity/180));
+pairs.forEach((q,k)=>{
+ if(!q.age||!connected(q,ids))return;
+ let args=[nodes[q.i].p,add(nodes[q.j].p,nodes[q.i].p,-1),Math.min(9999,q.age),q.strength,k];
+ draw(q.mesh,...args);
+ if(q.age>12)wet.push([q.age,q.mesh.lenses,...args]);
+});
+if(wet.length){
+ gl.copyTexImage2D(gl.TEXTURE_2D,0,gl.RGB,0,0,cv.width,cv.height,0);
+ gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+ for(let [seconds,...args] of wet){gl.uniform1f(maturity,seconds);draw(...args)}
+ gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_COLOR);
+}
+}
+let last=performance.now(),tick=-1;
+function frame(now){
+let dt=Math.max(0,Math.min((now-last)/1000,1));last=now;
+if(!paused&&(!live||reader))update(dt);else if(live&&!reader)pairs.forEach(q=>{q.near=false;q.strength=0;q.seen=0});render(dt);
+if(now-tick>250||tick<0){tick=now;diagnostics();
+$('stats').innerHTML='<small>● '+(paused?'Paused':live?(reader?(lastGood&&performance.now()-lastGood<10000?'Mac · signal':'Mac · waiting'):'Not connected'):manual?'Manual':'Demo')+'</small>　'+fmt(elapsed)+'<br>'+(live?fresh().length+' / 6 online　':'')+pairs.filter(q=>q.near&&connected(q,fresh())).length+' / 15 together';
+if(!$('drawer').hidden)$('rows').innerHTML=pairs.map(q=>'<div class="row '+(q.near?'active':'')+'">'+ 'ABCDEF'[q.i]+'–'+'ABCDEF'[q.j]+'<div><span style="width:'+Math.min(100,q.age/1.5)+'%"></span></div><b>'+fmt(q.age)+'</b>'+'<b>'+q.meet+'</b>'+(live&&(!q.seen||now-q.seen>10000)?'—':q.d.toFixed(1))+'</div>').join('')}
+requestAnimationFrame(frame)}
+function look(i){cinema(false);focus=i;target=i<0?1:3.25;$('zoom').textContent=i<0?'Macro':'Wide view';if(i<0)auto=true}
+cv.onpointerdown=e=>{
+ cv.setPointerCapture(e.pointerId);drag=[e.clientX,e.clientY,yaw,pitch];
+ if(!live&&focus<0&&!film&&!paused){
+ let best=32;
+ nodes.forEach(n=>{let [x,y]=project(n),d=hypot(x-e.clientX,y-e.clientY);if(d<best){best=d;drag.node=n;drag.from=n.p.slice()}});
+ }
+};
+cv.onpointermove=e=>{
+ if(!drag)return;let dx=e.clientX-drag[0],dy=e.clientY-drag[1];if(hypot(dx,dy)<5)return;
+ cinema(false);auto=false;
+ if(drag.node&&!live){
+ manual=true;$('status').textContent='Manual mode. Drag the spores. “Demo” restarts the motion.';
+ let [x,y,z]=add(drag.from,eye,-1),depth=y*sin(pitch)+(x*sin(yaw)+z*cos(yaw))*cos(pitch);
+ let s=scale*15/Math.max(4,15-depth),a=dx/s,b=-dy/s;
+ if(innerWidth<innerHeight)[a,b]=[b,-a];
+ moveNode(drag.node,add(drag.from,[a*cos(yaw)-b*sin(pitch)*sin(yaw),b*cos(pitch),-a*sin(yaw)-b*sin(pitch)*cos(yaw)]));
+ }else{yaw=drag[2]+dx*.006;pitch=drag[3]+dy*.006}
+};
+cv.onpointerup=e=>{if(!drag)return;let x=e.clientX,y=e.clientY;
+if(hypot(x-drag[0],y-drag[1])<6){
+if(document.body.classList.contains('hide'))hide(false);
+else{
+let best=1e6,idx=-1;const visible=fresh();
+nodes.forEach((n,i)=>{if(!visible.includes(i))return;let [px,py]=project(n),d=hypot(x-px,y-py);if(d<best){best=d;idx=i}});
+look(focus===idx?-1:idx)}}drag=null};
+cv.onpointercancel=()=>drag=null;cv.ondblclick=()=>look(-1);
+cv.onwheel=e=>{e.preventDefault();cinema(false);target=Math.max(.6,Math.min(5,target*Math.exp(-e.deltaY*.0015)))};
+$('zoom').onclick=()=>look(focus<0?(fresh().includes(2)?2:(fresh()[0]??-1)):-1);
+$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'▶　Resume':'Ⅱ　Pause'};
+$('rate').onclick=()=>{speed=speed===1?3:speed===3?8:1;$('rate').textContent='×'+speed};
+$('reset').onclick=()=>{reset();clearIO();look(-1);$('status').textContent=live?(reader?'Waiting for data…':'Press “Listen via Mac”'):'Demo restarted'};
+$('mask').onclick=()=>document.body.classList.toggle('dish');
+$('data').onclick=()=>{$('drawer').hidden=false;tick=-1};
+$('exit').onclick=()=>$('drawer').hidden=true;
+function hide(v){document.body.classList.toggle('hide',v);if(!v&&document.fullscreenElement)document.exitFullscreen()}
+$('full').onclick=()=>{hide(true);document.documentElement.requestFullscreen?.().catch(()=>{})};
+document.onfullscreenchange=()=>{if(!document.fullscreenElement)hide(false)};
+$('back').onclick=()=>hide(false);
+document.onkeydown=e=>{if(e.code==='KeyH')hide(!document.body.classList.contains('hide'));if(e.code==='Space'){e.preventDefault();$('pause').click()}if(e.key==='Escape'){hide(false);$('drawer').hidden=true}};
+$('save').onclick=()=>{render(0);let a=document.createElement('a');a.href=cv.toDataURL();a.download='Dew.png';a.click()};
+document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText($(b.dataset.c).textContent);b.textContent='Copied'}catch{b.textContent='Select manually'}});
+reset();syncControls();diagnostics();requestAnimationFrame(frame);
+</script></html>
