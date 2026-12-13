@@ -13,19 +13,19 @@
 
 ## לוח השראה מהטבע
 
-<img src="https://upload.wikimedia.org/wikipedia/commons/c/c5/Mycelium_in_forest_floor.jpg" width="440" alt="תפטיר בקרקעית היער" />
+<img src="https://upload.wikimedia.org/wikipedia/commons/thumb/c/c5/Mycelium_in_forest_floor.jpg/960px-Mycelium_in_forest_floor.jpg" width="440" alt="תפטיר בקרקעית היער" />
 
 **01 — רשת תפטיר בקרקעית היער.** קורים לבנים בין עלים מתפרקים; השראה למבנה הרשת ולצמיחה במרחב. צילום: PerytonMango, 2023. [מקור](https://commons.wikimedia.org/wiki/File:Mycelium_in_forest_floor.jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
-<img src="https://upload.wikimedia.org/wikipedia/commons/7/7e/The_root-like_Mycelium_of_a_fungus.jpg" width="440" alt="תפטיר מסועף" />
+<img src="https://upload.wikimedia.org/wikipedia/commons/thumb/7/7e/The_root-like_Mycelium_of_a_fungus.jpg/960px-The_root-like_Mycelium_of_a_fungus.jpg" width="440" alt="תפטיר מסועף" />
 
 **02 — הסתעפות טבעית של תפטיר.** השראה להיררכיה בין קורים מרכזיים לקורים דקים. צילום: FungiFriendly, 2022. [מקור](https://commons.wikimedia.org/wiki/File:The_root-like_Mycelium_of_a_fungus.jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
 
-<img src="https://upload.wikimedia.org/wikipedia/commons/8/86/Fungal_mycelium.jpg" width="440" alt="תפטיר תחת מיקרוסקופ" />
+<img src="https://upload.wikimedia.org/wikipedia/commons/thumb/8/86/Fungal_mycelium.jpg/960px-Fungal_mycelium.jpg" width="440" alt="תפטיר תחת מיקרוסקופ" />
 
 **03 — תפטיר תחת מיקרוסקופ.** צילום של דגימה צבועה במעבדה, המדגיש את המבנה הסיבי. צילום: Ajay Kumar Chaurasiya, 2025. [מקור](https://commons.wikimedia.org/wiki/File:Fungal_mycelium.jpg) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
-<img src="https://upload.wikimedia.org/wikipedia/commons/b/be/Nectar_Microbes_-_Guttation.jpg" width="440" alt="טיפות נוזל על מושבת פטריות" />
+<img src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/be/Nectar_Microbes_-_Guttation.jpg/960px-Nectar_Microbes_-_Guttation.jpg" width="440" alt="טיפות נוזל על מושבת פטריות" />
 
 **04 — גוטציה במושבה פטרייתית.** טיפות נוזל על פני המושבה, השראה לאפקט השבירה וההשתקפות של הטיפות במיצב. צילום: Gene Drendel, 2021. [מקור](https://commons.wikimedia.org/wiki/File:Nectar_Microbes_-_Guttation.jpg) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
 
