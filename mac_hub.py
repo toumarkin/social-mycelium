@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 # Social Mycelium · Mac hub.
-# Listens to sensors MYC-0...MYC-5 over the Mac's Bluetooth and sends Dew-Signal.html
+# Listens to sensors MYC-0...MYC-5 over the Mac's Bluetooth and sends index.html
 # lines like "P,1" (sensor 1 is online) and "1,0,-48" (sensor 1 hears sensor 0 at -48 dBm).
 #
 # Install once:   python3 -m pip install --user --upgrade pip
 #                 python3 -m pip install --user bleak websockets
 # Run:            python3 mac_hub.py
-# Then in Chrome: Dew-Signal.html > Data > Listen via Mac.
+# Then in Chrome: index.html > Data > Listen via Mac.
 
 import asyncio
 import time
@@ -82,7 +82,7 @@ async def main():
         scanner = BleakScanner(detection_callback=on_adv)
         await scanner.start()
         print(f"Mac hub is running: ws://localhost:{PORT}")
-        print("Open Dew-Signal.html in Chrome > Data > Listen via Mac. Stop with Ctrl+C\n", flush=True)
+        print("Open index.html in Chrome > Data > Listen via Mac. Stop with Ctrl+C\n", flush=True)
         asyncio.create_task(report())
         while True:
             nid, values = await queue.get()
