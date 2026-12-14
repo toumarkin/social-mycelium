@@ -6,7 +6,7 @@ aside{position:fixed;top:0;right:0;width:min(430px,100%);height:100dvh;padding:2
 p,li{color:#b8c5c5}pre{overflow:auto}h2{font:28px Georgia}#exit{float:right}.hide header,.hide footer,.hide aside{display:none}.hide canvas{cursor:none}#hint{font-size:12px;color:#b0bfba}#back{position:absolute;right:2%;bottom:2%;opacity:0}.hide #back:hover,.hide #back:focus{opacity:1}body:not(.hide) #back{display:none}
 @media(max-width:740px){#hint{display:none}button{padding:10px 12px}#stats,small{font-size:9px}header{top:3%}footer{bottom:3%}}
 footer nav{margin-left:auto}#stats{display:none}#drawer h3{font:20px Georgia;margin:26px 0 6px}#drawer ol{padding-inline-start:18px;margin:6px 0 0}#drawer ol li{font-size:12px;margin-bottom:6px;color:#9fb1b0}#drawer ol a{color:#ffc192}.legend{color:#d8dcd4;line-height:1.6}
-#volume{accent-color:#ffc58c;vertical-align:middle}@media(max-width:510px){footer nav button{padding:8px 6px;font-size:11px}}</style>
+#volume,#touch{accent-color:#ffc58c;vertical-align:middle}@media(max-width:510px){footer nav button{padding:8px 6px;font-size:11px}}</style>
 <canvas id="field" aria-label="Interactive mycelium of six participants"></canvas>
 <div id="labels" hidden></div><header><div><h1>Social <i>Mycelium</i></h1></div><div id="stats"></div></header>
 <footer><div id="hint" hidden></div>
@@ -23,6 +23,9 @@ footer nav{margin-left:auto}#stats{display:none}#drawer h3{font:20px Georgia;mar
 <h3>Sensors</h3>
 <p>Run <code>python3 mac_hub.py</code> in Terminal, press “Listen via Mac”, then switch the sensors on.</p>
 <nav><button id="mac">Listen via Mac</button><button id="demo">Demo</button><button id="rate">×1</button><button id="reset">Restart</button></nav>
+<p>People count as touching only closer than this. Hold two sensors at the distance you want and press the button, or move the slider.</p>
+<label>Touch distance <input id="touch" type="range" min="35" max="75" step="1"> <span id="touchval"></span></label>
+<p id="closest"></p><nav><button id="calibrate">Use this distance</button></nav>
 <p id="status" role="status">Waiting for mac_hub.py</p>
 <div id="health"></div><p id="counts"></p>
 <style>#mac{background:#ffc58c;color:#14110e;font-weight:bold}#log{white-space:pre-wrap;overflow-wrap:anywhere;color:#b4dbce;background:#03090a;padding:12px;font-size:12px}#health{display:flex;justify-content:space-between;gap:4px}#health b{color:#879395;border:1px solid #384245;border-radius:7px;padding:7px 0;flex:1;text-align:center}#health b.ok{color:#97ffd2;border-color:#4c9c7b}#status{color:#ffcd98}button:disabled{opacity:.5;cursor:default}code{color:#ffcd98}</style>
@@ -409,6 +412,20 @@ look(-1);zoom=1;eye=zero;yaw=pitch=0;
 nodes.forEach(n=>{n.p=n.home.slice();n.travel=n.contact=0});
 pairs.forEach(q=>Object.assign(q,{age:0,meet:0,near:false,strength:0,seen:0,rssi:-100,d:6}));
 }
+// People count as touching only when the sensor signal is at least this strong (dBm). Set in Data > Sensors.
+const LEAVE=5,LOST=4000; // dB weaker before parting; ms without a reading before a pair is dropped
+let touch=-50;
+try{let v=+localStorage.getItem('touch');if(v<=-35&&v>=-75)touch=v}catch{}
+const metres=rssi=>10**((-59-rssi)/22),heardNow=q=>q.seen&&performance.now()-q.seen<LOST;
+function setTouch(v){
+ touch=Math.max(-75,Math.min(-35,Math.round(v)));$('touch').value=-touch;
+ $('touchval').textContent=touch+' dBm';
+ try{localStorage.setItem('touch',touch)}catch{}
+}
+const closest=()=>pairs.filter(heardNow).sort((a,b)=>b.rssi-a.rssi)[0];
+$('touch').oninput=()=>setTouch(-$('touch').value);
+$('calibrate').onclick=()=>{let q=closest();if(q)setTouch(q.rssi-3)};
+setTouch(touch);
 function sample(line){
 line=line.trim();if(!line)return;
 linesIn.push(line.slice(0,150));if(linesIn.length>4)linesIn.shift();
@@ -416,15 +433,16 @@ const beacon=line.match(/^P,([0-5])$/);
 if(beacon){lastGood=seenAt[+beacon[1]]=performance.now();return}
 let m=line.replace(/\s/g,'').match(/^([0-5]),([0-5]),(-?\d+)$/);if(!m||m[1]===m[2]||+m[3]>=0||+m[3]<-127)return;
 let q=pairs.find(q=>q.i===Math.min(+m[1],+m[2])&&q.j===Math.max(+m[1],+m[2])),now=performance.now();
-q.rssi=q.seen&&now-q.seen<10000?.75*q.rssi+.25*(+m[3]):+m[3];q.seen=now;
+q.rssi=q.seen&&now-q.seen<LOST?q.rssi+(+m[3]-q.rssi)*(1-Math.exp(-Math.max(20,now-q.seen)/1000)):+m[3];q.seen=now;
 seenAt[q.i]=seenAt[q.j]=now;received++;lastGood=now}
 let reader,port,received=0,lastGood=0,linesIn=[],pending=false,stop=false;
 function diagnostics(){
+ const c=closest();$('closest').textContent=c?'Closest now: '+'ABCDEF'[c.i]+'–'+'ABCDEF'[c.j]+' · '+Math.round(c.rssi)+' dBm'+(c.near?' · touching':''):'Closest now: —';$('calibrate').disabled=!c;
  const ids=new Set(live?fresh():[]);
  $('health').innerHTML=nodes.map((n,i)=>'<b class="'+(ids.has(i)?'ok':'')+'">'+'ABCDEF'[i]+' '+i+'</b>').join('');
  $('log').textContent=linesIn.join('\n')||'—';
  $('counts').textContent=live?'Readings received · '+received+'  /  IDs in 10 s · '+ids.size+' of 6':'Simulation without sensors';
- if(reader&&!stop)$('status').textContent=ids.size?(pairs.some(q=>q.seen&&performance.now()-q.seen<10000)?'Measuring · the Mac is listening':'Signal found · waiting for readings between sensors'):lastGood?'No fresh readings. Check that the sensors are powered.':linesIn.some(l=>l.includes('HUB READY'))?'Hub ready. Waiting for sensors.':linesIn.length?'Connected. Waiting for lines like 0,1,-58.':'Connected. Waiting for data from the hub…';
+ if(reader&&!stop)$('status').textContent=ids.size?(pairs.some(heardNow)?'Measuring · the Mac is listening':'Signal found · waiting for readings between sensors'):lastGood?'No fresh readings. Check that the sensors are powered.':linesIn.some(l=>l.includes('HUB READY'))?'Hub ready. Waiting for sensors.':linesIn.length?'Connected. Waiting for lines like 0,1,-58.':'Connected. Waiting for data from the hub…';
 }
 function clearIO(){received=lastGood=0;linesIn=[];diagnostics()}
 function syncControls(){
@@ -467,21 +485,22 @@ if(!live&&!manual){
  nodes.forEach((n,i)=>moveNode(n,add(dest[i],[.12*(sin(t*PI*4/36+i)-sin(i)),.11*(cos(t*PI*4/36+i)-cos(i)),0])));
 }
 pairs.forEach(q=>{
- let {i,j}=q,valid=q.seen&&performance.now()-q.seen<10000;
+ let {i,j}=q,valid=heardNow(q);
  let diff=add(nodes[j].p,nodes[i].p,-1),dist=hypot(...diff);
- q.d=live?(valid?Math.min(8,10**((-59-q.rssi)/22)):6):hypot(diff[0],diff[1]);
- let near=live?valid&&q.rssi>(q.near?-69:-65):q.d<(q.near?1.85:1.65);
+ q.d=live?(valid?Math.min(8,metres(q.rssi)):6):hypot(diff[0],diff[1]);
+ let near=live?valid&&q.rssi>=(q.near?touch-LEAVE:touch):q.d<(q.near?1.85:1.65);
  if(near&&!q.near)q.meet++;
  q.near=near;
  if(near){q.age+=step;if(joined(q))nodes[i].active=nodes[j].active=true}
  q.strength+=(Number(near)-q.strength)*Math.min(1,dt*4);
  if(live&&valid){
- let pull=(dist-Math.max(1.,q.d*1.16))*.8;
+ // On screen only touching people come together; everyone else keeps at least 2.5 units apart.
+ let pull=near?(dist-1.1)*2:Math.min(0,dist-2.5)*.8;
  forces[i]=add(forces[i],unit(diff),pull);forces[j]=add(forces[j],unit(diff),-pull)
  }
 });
 nodes.forEach(n=>{if(n.active)n.contact+=step});
-if(live)nodes.forEach((n,i)=>moveNode(n,add(n.p,forces[i],Math.min(.12,dt))));
+if(live)nodes.forEach((n,i)=>moveNode(n,add(n.p,add(forces[i],add(n.home,n.p,-1),.25),Math.min(.12,dt))));
 }
 function draw(mesh,p=zero,axis=zero,age=20000,strength=0,k=0){
 gl.bindVertexArray(mesh.vao);gl.uniform3fv(loc.origin,p);gl.uniform3fv(loc.axis,axis);gl.uniform4f(loc.info,time,age,strength,k*.314);gl.drawArrays(gl.POINTS,0,mesh.count)}
@@ -568,7 +587,7 @@ let dt=Math.max(0,Math.min((now-last)/1000,1));last=now;
 if(!paused&&(!live||reader))update(dt);else if(live&&!reader)pairs.forEach(q=>{q.near=false;q.strength=0;q.seen=0});if(audible&&!paused&&!document.hidden)score.play(ac.currentTime+.025,pairs);render(dt);
 if(now-tick>250||tick<0){tick=now;diagnostics();
 $('stats').innerHTML='<small>● '+(paused?'Paused':live?(reader?(lastGood&&performance.now()-lastGood<10000?'Mac · signal':'Mac · waiting'):'Not connected'):manual?'Manual':'Demo')+'</small>　'+fmt(elapsed)+'<br>'+(live?fresh().length+' / 6 online　':'')+pairs.filter(q=>q.near&&connected(q,fresh())).length+' / 15 together';
-if(!$('drawer').hidden)$('rows').innerHTML=pairs.map(q=>'<div class="row '+(q.near?'active':'')+'">'+ 'ABCDEF'[q.i]+'–'+'ABCDEF'[q.j]+'<div><span style="width:'+Math.min(100,q.age/1.5)+'%"></span></div><b>'+fmt(q.age)+'</b>'+'<b>'+q.meet+'</b>'+(live&&(!q.seen||now-q.seen>10000)?'—':q.d.toFixed(1))+'</div>').join('')}
+if(!$('drawer').hidden)$('rows').innerHTML=pairs.map(q=>'<div class="row '+(q.near?'active':'')+'">'+ 'ABCDEF'[q.i]+'–'+'ABCDEF'[q.j]+'<div><span style="width:'+Math.min(100,q.age/1.5)+'%"></span></div><b>'+fmt(q.age)+'</b>'+'<b>'+q.meet+'</b>'+(live&&!heardNow(q)?'—':q.d.toFixed(1))+'</div>').join('')}
 requestAnimationFrame(frame)}
 function look(i){cinema(false);focus=i;target=i<0?1:3.25;$('zoom').textContent=i<0?'Macro':'Wide view';if(i<0)auto=true}
 cv.onpointerdown=e=>{
