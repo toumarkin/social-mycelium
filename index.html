@@ -394,7 +394,12 @@ let [a,b,c]=add(n.p,eye,-1),u=a*cos(yaw)-c*sin(yaw),z=a*sin(yaw)+c*cos(yaw),v=b*
 if(innerWidth<innerHeight)[u,v]=[-v,u];
 return [innerWidth/2+u*s,innerHeight/2-v*s]}
 let scale,film=false,start=0,closePair=null,closeUntil=0;
-function cinema(on){film=on;start=time;$('film').textContent='Auto camera · '+(film?'on':'off');if(on){auto=true;focus=-1;target=1;$('zoom').textContent='Macro'}}
+// Auto camera runs on its own real-time clock, so demo speed (×3, ×8) does not rush it.
+const TOUR=24,CAM_SOFT=.6; // seconds per spore; lower CAM_SOFT = softer, slower camera
+let camTime=0,camVel=[0,0,0,0],tourStep=-1,tourNode=-1;
+// Critically damped spring: accelerates and brakes gently, even when the target jumps.
+function glide(x,goal,i,dt){let o=CAM_SOFT,d=x-goal,c=camVel[i]+o*d,k=Math.exp(-o*dt);camVel[i]=(camVel[i]-o*c*dt)*k;return goal+(d+c*dt)*k}
+function cinema(on){if(on&&!film){camVel=[0,0,0,0];closePair=null;tourStep=-1}film=on;start=camTime;$('film').textContent='Auto camera · '+(film?'on':'off');if(on){auto=true;focus=-1;target=1;$('zoom').textContent='Macro'}}
 $('film').onclick=()=>cinema(!film);
 function render(dt){
 const ids=fresh();
@@ -403,23 +408,33 @@ if(focus>=0&&!ids.includes(focus))look(-1);
 let w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio,2,Math.sqrt(4200000/(w*h)));
 if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);gl.viewport(0,0,cv.width,cv.height)}
 let portrait=w<h,base=portrait?PI/2:0;
-if(auto&&!paused&&(!live||nodes.some(n=>n.travel>0))){yaw=.23*sin(time*.099);pitch=.12*sin(time*.161)}
-let ease=1-Math.exp(-dt*3);
-eye=add(eye,add(focus<0?zero:nodes[focus].p,eye,-1),ease);zoom+=(target-zoom)*ease;
+if(auto&&!paused&&(!live||nodes.some(n=>n.travel>0))){let e=1-Math.exp(-dt*(film?CAM_SOFT:3));yaw+=(.23*sin(time*.099)-yaw)*e;pitch+=(.12*sin(time*.161)-pitch)*e}
 if(film&&ids.length){
  // Auto camera: when two people are very close, glide to that pair in macro; otherwise tour the spores.
- let best=null,limit=live?.8:1.25;
- pairs.forEach(q=>{if(q.near&&connected(q,ids)&&q.d<limit&&(!best||q.d<best.d))best=q});
- if(best){closePair=best;closeUntil=time+4}
+ if(!paused)camTime+=dt;
+ let best=null,limit=live?.8:1.25,close=q=>q.near&&connected(q,ids)&&q.d<limit;
+ pairs.forEach(q=>{if(close(q)&&(!best||q.d<best.d))best=q});
+ // Stay with the current pair until it has been apart for 4 s, so the view does not flick between pairs.
+ if(closePair&&(!connected(closePair,ids)||camTime>=closeUntil))closePair=null;
+ if(!closePair)closePair=best;
+ if(closePair&&close(closePair))closeUntil=camTime+4;
  let tEye,tZoom;
- if(closePair&&time<closeUntil&&connected(closePair,ids)){
-  tEye=mul(add(nodes[closePair.i].p,nodes[closePair.j].p),.5);tZoom=2.8+.2*sin(time*.37);start=time-9;
+ if(closePair){
+  tEye=mul(add(nodes[closePair.i].p,nodes[closePair.j].p),.5);tZoom=2.3+.12*sin(camTime*.37);start=camTime;tourStep=-1;
  }else{
-  closePair=null;
-  let t=(time-start)/18,phase=t%1,k=ids[Math.floor(t)%ids.length],f=Math.max(0,Math.min(1,(.44-Math.abs(phase-.5))*3.8));
-  f=f*f*(3-2*f);tEye=mul(nodes[k].p,f);tZoom=1+f*(2.1+.28*sin(time*.44));
+  if(tourStep>=0&&!ids.includes(tourNode)){start=camTime;tourStep=-1}
+  let t=(camTime-start)/TOUR,step=Math.floor(t);
+  if(step!==tourStep){tourStep=step;tourNode=ids.find(i=>i>tourNode)??ids[0]}
+  let f=Math.min(1,(.5-Math.abs(t-step-.5))*2.6);
+  f=f*f*f*(f*(6*f-15)+10);tEye=mul(nodes[tourNode].p,f);tZoom=1+f*(1.2+.12*sin(camTime*.44));
  }
- let e=1-Math.exp(-dt*1.4);eye=add(eye,add(tEye,eye,-1),e);zoom+=(tZoom-zoom)*e}
+ // Pull back while the target is far away, then settle into macro on arrival.
+ tZoom=1+(tZoom-1)/(1+(hypot(...add(tEye,eye,-1))/1.5)**2);
+ eye=eye.map((x,i)=>glide(x,tEye[i],i,dt));zoom=glide(zoom,tZoom,3,dt);
+}else{
+ let ease=1-Math.exp(-dt*3);
+ eye=add(eye,add(focus<0?zero:nodes[focus].p,eye,-1),ease);zoom+=(target-zoom)*ease;
+}
 scale=Math.min(Math.max(w,h)/14,Math.min(w,h)/7.8)*zoom;
 if(!$('labels').hidden)nodes.forEach((n,i)=>{labels[i].hidden=!ids.includes(i);let [x,y]=project(n);labels[i].style.transform='translate('+(x+12)+'px,'+(y-45)+'px)'});
 gl.clearColor(.009,.019,.024,1);gl.clear(gl.COLOR_BUFFER_BIT);
