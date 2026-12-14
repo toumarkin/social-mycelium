@@ -18,7 +18,7 @@ footer nav{margin-left:auto}#stats{display:none}#drawer h3{font:20px Georgia;mar
 <p>H hides the interface · Space pauses · scroll zooms · double-click returns to the wide view.</p>
 <h3>Sound</h3>
 <p>Silence until two mycelia touch. The touch sounds as a chord, then a melody grows richer the longer the two people stay together.</p>
-<nav style="align-items:center;gap:14px"><button id="check">Test sound</button><label>Volume <input id="volume" type="range" min="0" max="1" step=".01" value=".75"></label></nav>
+<label>Volume <input id="volume" type="range" min="0" max="1" step=".01" value=".75"></label>
 <p id="soundnote" role="status"></p>
 <h3>Sensors</h3>
 <p>Run <code>python3 mac_hub.py</code> in Terminal, press “Listen via Mac”, then switch the sensors on.</p>
@@ -378,10 +378,7 @@ function contactScore(c){
   }
   beat++
  }
- return {play,master,preview(){
- const t=c.currentTime+.04;
- [62,69,72,77,74].forEach((m,i)=>sing(t+[0,.23,.48,.94,1.4][i],m,.18,i*.16-.32,2.7));
- },clear(){states.clear();beat=bar=cursor=next=0}}
+ return {play,master,clear(){states.clear();beat=bar=cursor=next=0}}
 }
 let ac,score,audible=false;
 function mix(){
@@ -391,7 +388,7 @@ function mix(){
 $('volume').oninput=mix;
 document.addEventListener('visibilitychange',mix);
 function soundState(on){audible=on;mix();$('sound').textContent=on?'Mute sound':'Play sound';$('soundnote').textContent=''}
-async function enableSound(test){
+async function enableSound(){
  const failed=()=>{soundState(false);$('soundnote').textContent='The browser did not start the sound. Press “Play sound” again.'};
  try{
   if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();
@@ -399,13 +396,12 @@ async function enableSound(test){
   if(!score)score=contactScore(ac);
   if(paused)$('pause').click();
   if(+$('volume').value===0)$('volume').value=.75;
-  soundState(true);if(test)score.preview();
+  soundState(true);
   setTimeout(()=>{if(audible&&ac.state!=='running')failed()},1500);
   await started;
  }catch(e){console.warn(e);failed()}
 }
-$('check').onclick=()=>enableSound(true);
-$('sound').onclick=()=>audible&&ac.state==='running'?soundState(false):enableSound(false);
+$('sound').onclick=()=>audible&&ac.state==='running'?soundState(false):enableSound();
 function reset(){
 score?.clear();
 seenAt.fill(-Infinity);elapsed=time=0;manual=false;drag=null;paused=false;mix();$('pause').textContent='Ⅱ　Pause';
