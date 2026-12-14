@@ -17,7 +17,7 @@ footer nav{margin-left:auto}#stats{display:none}#drawer h3{font:20px Georgia;mar
 <nav><button id="ids">Labels A–F</button><button id="film">Auto camera · off</button><button id="save">Save PNG</button></nav>
 <p>H hides the interface · Space pauses · scroll zooms · double-click returns to the wide view.</p>
 <h3>Sound</h3>
-<p>Every meeting is heard: soft pulses while two people stand close, a chord when their mycelia touch, then a melody that grows richer the longer they stay together.</p>
+<p>Silence until two mycelia touch. The touch sounds as a chord, then a melody grows richer the longer the two people stay together.</p>
 <nav style="align-items:center;gap:14px"><button id="check">Test sound</button><label>Volume <input id="volume" type="range" min="0" max="1" step=".01" value=".75"></label></nav>
 <p id="soundnote" role="status"></p>
 <h3>Sensors</h3>
@@ -346,34 +346,24 @@ function contactScore(c){
  let states=new Map(),next=0,beat=0,bar=0,cursor=0;
  const notes=[50,53,57,60,62,65,69,72,74,77,81,84];
  function play(t,list){
-  let links=[],near=list.filter(q=>q.near);
+  // Silence until the two mycelia touch: the chord is the first sound of a pair.
+  let links=[];
   for(let q of list){
    let s=states.get(q);
    if(!q.near){if(s&&t-s.last>AWAY)states.delete(q);continue}
+   if(!joined(q))continue;
    let {i,j}=q,p=(i+j-5)*.15;
    if(!s){
-    s={p,n:0,joined:false,seed:(i*3+j)%5};states.set(q,s);
-    sing(t,notes[5+s.seed],.052,p,.38,1);
+    s={p,n:0,seed:(i*3+j)%5};states.set(q,s);
+    sing(t,notes[2+s.seed],.16,p,3.6);
+    sing(t+.145,notes[4+s.seed],.092,-p,2.7);
+    sing(t,notes[s.seed]-12,.115,p,4,2);
    }
-   s.last=t;
-   if(joined(q)){
-    if(!s.joined){
-     s.joined=true;
-     sing(t,notes[2+s.seed],.16,p,3.6);
-     sing(t+.145,notes[4+s.seed],.092,-p,2.7);
-     sing(t,notes[s.seed]-12,.115,p,4,2);
-    }
-    links.push(q)
-   }
+   s.last=t;links.push(q)
   }
-  if(!near.length){next=t;beat=0;return}
+  if(!links.length){next=t;beat=0;return}
   if(t<next)return;
   next=t+.303;
-  if(!links.length){
-   if(beat++%3===0){let q=near[cursor++%near.length],s=states.get(q);
-    sing(t,notes[2+s.seed],.076+.055*q.age*GROW/JOIN,s.p,1.5,0,.18)}
-   return
-  }
   const depth=Math.min(1,links.reduce((v,q)=>v+Math.max(0,q.age-JOIN/GROW),0)/65);
   if(beat%16===0){
    let root=[0,1,3,2][bar++%4];
@@ -401,7 +391,7 @@ function mix(){
 $('volume').oninput=mix;
 document.addEventListener('visibilitychange',mix);
 function soundState(on){audible=on;mix();$('sound').textContent=on?'Mute sound':'Play sound';$('soundnote').textContent=''}
-async function enableSound(){
+async function enableSound(test){
  const failed=()=>{soundState(false);$('soundnote').textContent='The browser did not start the sound. Press “Play sound” again.'};
  try{
   if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();
@@ -409,13 +399,13 @@ async function enableSound(){
   if(!score)score=contactScore(ac);
   if(paused)$('pause').click();
   if(+$('volume').value===0)$('volume').value=.75;
-  soundState(true);score.preview();
+  soundState(true);if(test)score.preview();
   setTimeout(()=>{if(audible&&ac.state!=='running')failed()},1500);
   await started;
  }catch(e){console.warn(e);failed()}
 }
-$('check').onclick=enableSound;
-$('sound').onclick=()=>audible&&ac.state==='running'?soundState(false):enableSound();
+$('check').onclick=()=>enableSound(true);
+$('sound').onclick=()=>audible&&ac.state==='running'?soundState(false):enableSound(false);
 function reset(){
 score?.clear();
 seenAt.fill(-Infinity);elapsed=time=0;manual=false;drag=null;paused=false;mix();$('pause').textContent='Ⅱ　Pause';
