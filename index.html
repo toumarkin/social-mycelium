@@ -6,16 +6,20 @@ aside{position:fixed;top:0;right:0;width:min(430px,100%);height:100dvh;padding:2
 p,li{color:#b8c5c5}pre{overflow:auto}h2{font:28px Georgia}#exit{float:right}.hide header,.hide footer,.hide aside{display:none}.hide canvas{cursor:none}#hint{font-size:12px;color:#b0bfba}#back{position:absolute;right:2%;bottom:2%;opacity:0}.hide #back:hover,.hide #back:focus{opacity:1}body:not(.hide) #back{display:none}
 @media(max-width:740px){#hint{display:none}button{padding:10px 12px}#stats,small{font-size:9px}header{top:3%}footer{bottom:3%}}
 footer nav{margin-left:auto}#stats{display:none}#drawer h3{font:20px Georgia;margin:26px 0 6px}#drawer ol{padding-inline-start:18px;margin:6px 0 0}#drawer ol li{font-size:12px;margin-bottom:6px;color:#9fb1b0}#drawer ol a{color:#ffc192}.legend{color:#d8dcd4;line-height:1.6}
-</style>
+#volume{accent-color:#ffc58c;vertical-align:middle}@media(max-width:510px){footer nav button{padding:8px 6px;font-size:11px}}</style>
 <canvas id="field" aria-label="Interactive mycelium of six participants"></canvas>
 <div id="labels" hidden></div><header><div><h1>Social <i>Mycelium</i></h1></div><div id="stats"></div></header>
 <footer><div id="hint" hidden></div>
-<nav><button id="pause">Ⅱ　Pause</button><button id="zoom">Macro</button><button id="data">Data</button><button id="full">Show</button></nav></footer>
+<nav><button id="sound">Play sound</button><button id="pause">Ⅱ　Pause</button><button id="zoom">Macro</button><button id="data">Data</button><button id="full">Show</button></nav></footer>
 <button id="back">Back</button>
 <aside id="drawer"><button id="exit">Close ×</button><h2>Social Mycelium</h2>
 <h3 style="margin-top:8px">View</h3>
 <nav><button id="ids">Labels A–F</button><button id="film">Auto camera · off</button><button id="save">Save PNG</button></nav>
 <p>H hides the interface · Space pauses · scroll zooms · double-click returns to the wide view.</p>
+<h3>Sound</h3>
+<p>Every meeting is heard: soft pulses while two people stand close, a chord when their mycelia touch, then a melody that grows richer the longer they stay together.</p>
+<nav style="align-items:center;gap:14px"><button id="check">Test sound</button><label>Volume <input id="volume" type="range" min="0" max="1" step=".01" value=".75"></label></nav>
+<p id="soundnote" role="status"></p>
 <h3>Sensors</h3>
 <p>Run <code>python3 mac_hub.py</code> in Terminal, press “Listen via Mac”, then switch the sensors on.</p>
 <nav><button id="mac">Listen via Mac</button><button id="demo">Demo</button><button id="rate">×1</button><button id="reset">Restart</button></nav>
@@ -314,8 +318,107 @@ const seenAt=Array(6).fill(-Infinity);
 const fresh=()=>{const now=performance.now();return nodes.map((_,i)=>i).filter(i=>!live||(reader&&!stop&&now-seenAt[i]<10000))};
 function connected(q,ids){return ids.includes(q.i)&&ids.includes(q.j)}
 
+// Contact score. Time is in audio seconds, age in simulation seconds.
+function contactScore(c){
+ const gain=(v,out)=>{let g=c.createGain();g.gain.value=v;g.connect(out);return g};
+ const lim=c.createDynamicsCompressor();lim.threshold.value=-15;lim.ratio.value=5;lim.connect(c.destination);
+ const master=gain(.72,lim),bus=gain(1,master);
+ const echo=c.createDelay();echo.delayTime.value=.455;
+ const low=c.createBiquadFilter();low.frequency.value=1850;
+ bus.connect(echo);echo.connect(low);low.connect(gain(.34,echo));low.connect(gain(.24,master));
+ const space=c.createConvolver(),ir=c.createBuffer(2,c.sampleRate*3,c.sampleRate);
+ for(let k=0;k<2;k++){let a=ir.getChannelData(k);for(let i=0;i<a.length;i++)a[i]=(Math.random()*2-1)*(1-i/a.length)**4}
+ space.buffer=ir;bus.connect(space);space.connect(gain(.32,master));
+ function sing(t,m,v,p,len,kind=0,bright=.5){
+  const f=440*2**((m-69)/12),pan=c.createStereoPanner();pan.pan.value=p;pan.connect(bus);
+  const env=gain(0,pan),a=env.gain,soft=kind===2;
+  a.setValueAtTime(0,t);a.linearRampToValueAtTime(v,t+(soft?len*.29:.012));
+  a.exponentialRampToValueAtTime(.00008,t+len);
+  const o=c.createOscillator(),mod=c.createOscillator(),index=gain(0,o.frequency);
+  o.frequency.setValueAtTime(f*(kind===1?1.34:1.012),t);o.frequency.exponentialRampToValueAtTime(f,t+.064);
+  mod.frequency.value=f*(soft?1.002:kind===1?3.007:2.003);
+  index.gain.setValueAtTime(f*(soft?.46:kind===1?1.25:.22+bright*.53),t);
+  index.gain.exponentialRampToValueAtTime(.01,t+(soft?len:kind===1?.085:.44));
+  mod.connect(index);o.connect(env);for(let x of [mod,o]){x.start(t);x.stop(t+len+.02)}
+ }
+ // A pair must be apart this long (s) before meeting again sounds like a new meeting: real sensor signals flicker.
+ const AWAY=6;
+ let states=new Map(),next=0,beat=0,bar=0,cursor=0;
+ const notes=[50,53,57,60,62,65,69,72,74,77,81,84];
+ function play(t,list){
+  let links=[],near=list.filter(q=>q.near);
+  for(let q of list){
+   let s=states.get(q);
+   if(!q.near){if(s&&t-s.last>AWAY)states.delete(q);continue}
+   let {i,j}=q,p=(i+j-5)*.15;
+   if(!s){
+    s={p,n:0,joined:false,seed:(i*3+j)%5};states.set(q,s);
+    sing(t,notes[5+s.seed],.052,p,.38,1);
+   }
+   s.last=t;
+   if(joined(q)){
+    if(!s.joined){
+     s.joined=true;
+     sing(t,notes[2+s.seed],.16,p,3.6);
+     sing(t+.145,notes[4+s.seed],.092,-p,2.7);
+     sing(t,notes[s.seed]-12,.115,p,4,2);
+    }
+    links.push(q)
+   }
+  }
+  if(!near.length){next=t;beat=0;return}
+  if(t<next)return;
+  next=t+.303;
+  if(!links.length){
+   if(beat++%3===0){let q=near[cursor++%near.length],s=states.get(q);
+    sing(t,notes[2+s.seed],.076+.055*q.age*GROW/JOIN,s.p,1.5,0,.18)}
+   return
+  }
+  const depth=Math.min(1,links.reduce((v,q)=>v+Math.max(0,q.age-JOIN/GROW),0)/65);
+  if(beat%16===0){
+   let root=[0,1,3,2][bar++%4];
+   sing(t,notes[root]-12,.17,0,7.2,2);
+   sing(t+.18,notes[root+2],.073,-.25,6.1,2);
+  }
+  if([0,3,6,10,12].includes(beat%16)||depth>.36&&[5,8,15].includes(beat%16)||links.length>=3&&beat%16===1){
+   let q=links[cursor++%links.length],s=states.get(q);
+   let k=2+s.seed+[0,2,1,0,-1,1,3,2][s.n++%8];
+   sing(t,notes[k],.135,s.p,2.6+depth,0,Math.max(0,Math.min(1,1.85-q.d)));
+   if(depth>.55&&beat%3===0)sing(t+.153,notes[k+2],.055,-s.p,1.62,1);
+  }
+  beat++
+ }
+ return {play,master,preview(){
+ const t=c.currentTime+.04;
+ [62,69,72,77,74].forEach((m,i)=>sing(t+[0,.23,.48,.94,1.4][i],m,.18,i*.16-.32,2.7));
+ },clear(){states.clear();beat=bar=cursor=next=0}}
+}
+let ac,score,audible=false;
+function mix(){
+ if(!score)return;
+ score.master.gain.setTargetAtTime(audible&&!paused&&!document.hidden?Number($('volume').value)*1.8:0,ac.currentTime,.035)
+}
+$('volume').oninput=mix;
+document.addEventListener('visibilitychange',mix);
+function soundState(on){audible=on;mix();$('sound').textContent=on?'Mute sound':'Play sound';$('soundnote').textContent=''}
+async function enableSound(){
+ const failed=()=>{soundState(false);$('soundnote').textContent='The browser did not start the sound. Press “Play sound” again.'};
+ try{
+  if(!ac)ac=new (window.AudioContext||window.webkitAudioContext)();
+  const started=ac.resume();
+  if(!score)score=contactScore(ac);
+  if(paused)$('pause').click();
+  if(+$('volume').value===0)$('volume').value=.75;
+  soundState(true);score.preview();
+  setTimeout(()=>{if(audible&&ac.state!=='running')failed()},1500);
+  await started;
+ }catch(e){console.warn(e);failed()}
+}
+$('check').onclick=enableSound;
+$('sound').onclick=()=>audible&&ac.state==='running'?soundState(false):enableSound();
 function reset(){
-seenAt.fill(-Infinity);elapsed=time=0;manual=false;drag=null;paused=false;$('pause').textContent='Ⅱ　Pause';
+score?.clear();
+seenAt.fill(-Infinity);elapsed=time=0;manual=false;drag=null;paused=false;mix();$('pause').textContent='Ⅱ　Pause';
 look(-1);zoom=1;eye=zero;yaw=pitch=0;
 nodes.forEach(n=>{n.p=n.home.slice();n.travel=n.contact=0});
 pairs.forEach(q=>Object.assign(q,{age:0,meet:0,near:false,strength:0,seen:0,rssi:-100,d:6}));
@@ -476,7 +579,7 @@ if(wet.length){
 let last=performance.now(),tick=-1;
 function frame(now){
 let dt=Math.max(0,Math.min((now-last)/1000,1));last=now;
-if(!paused&&(!live||reader))update(dt);else if(live&&!reader)pairs.forEach(q=>{q.near=false;q.strength=0;q.seen=0});render(dt);
+if(!paused&&(!live||reader))update(dt);else if(live&&!reader)pairs.forEach(q=>{q.near=false;q.strength=0;q.seen=0});if(audible&&!paused&&!document.hidden)score.play(ac.currentTime+.025,pairs);render(dt);
 if(now-tick>250||tick<0){tick=now;diagnostics();
 $('stats').innerHTML='<small>● '+(paused?'Paused':live?(reader?(lastGood&&performance.now()-lastGood<10000?'Mac · signal':'Mac · waiting'):'Not connected'):manual?'Manual':'Demo')+'</small>　'+fmt(elapsed)+'<br>'+(live?fresh().length+' / 6 online　':'')+pairs.filter(q=>q.near&&connected(q,fresh())).length+' / 15 together';
 if(!$('drawer').hidden)$('rows').innerHTML=pairs.map(q=>'<div class="row '+(q.near?'active':'')+'">'+ 'ABCDEF'[q.i]+'–'+'ABCDEF'[q.j]+'<div><span style="width:'+Math.min(100,q.age/1.5)+'%"></span></div><b>'+fmt(q.age)+'</b>'+'<b>'+q.meet+'</b>'+(live&&(!q.seen||now-q.seen>10000)?'—':q.d.toFixed(1))+'</div>').join('')}
@@ -510,7 +613,7 @@ look(focus===idx?-1:idx)}}drag=null};
 cv.onpointercancel=()=>drag=null;cv.ondblclick=()=>look(-1);
 cv.onwheel=e=>{e.preventDefault();cinema(false);target=Math.max(.6,Math.min(5,target*Math.exp(-e.deltaY*.0015)))};
 $('zoom').onclick=()=>look(focus<0?(fresh().includes(2)?2:(fresh()[0]??-1)):-1);
-$('pause').onclick=()=>{paused=!paused;$('pause').textContent=paused?'▶　Resume':'Ⅱ　Pause'};
+$('pause').onclick=()=>{paused=!paused;mix();$('pause').textContent=paused?'▶　Resume':'Ⅱ　Pause'};
 $('rate').onclick=()=>{speed=speed===1?3:speed===3?8:1;$('rate').textContent='×'+speed};
 $('reset').onclick=()=>{reset();clearIO();look(-1);$('status').textContent=live?(reader?'Waiting for data…':'Press “Listen via Mac”'):'Demo restarted'};
 $('data').onclick=()=>{$('drawer').hidden=false;tick=-1};
