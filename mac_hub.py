@@ -6,7 +6,7 @@
 # Install once:   python3 -m pip install --user --upgrade pip
 #                 python3 -m pip install --user bleak websockets
 # Run:            python3 mac_hub.py
-# Then in Chrome: index.html > Data > Listen via Mac.
+# Then in Chrome: index.html > Data > Now > Connect sensors.
 
 import asyncio
 import time
@@ -82,7 +82,7 @@ async def main():
         scanner = BleakScanner(detection_callback=on_adv)
         await scanner.start()
         print(f"Mac hub is running: ws://localhost:{PORT}")
-        print("Open index.html in Chrome > Data > Listen via Mac. Stop with Ctrl+C\n", flush=True)
+        print("Open index.html in Chrome > Data > Now > Connect sensors. Stop with Ctrl+C\n", flush=True)
         asyncio.create_task(report())
         while True:
             nid, values = await queue.get()

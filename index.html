@@ -2,35 +2,82 @@
 <style>
 *{box-sizing:border-box}#labels{position:fixed;inset:0;pointer-events:none;overflow:hidden}#labels span{position:absolute;background:#071213dc;border:1px solid #ffe2c578;color:#ffe2c5;font:13px monospace;border-radius:30px;padding:5px 10px}.hide #labels{display:none}body{background:#030607;color:#efebe0;margin:0;font:15px/1.5 system-ui;--line:#ffffff22;--bg2:#091014;--mute:#adc0be}canvas{display:block;width:100%;height:100dvh;touch-action:none;cursor:grab}canvas:active{cursor:grabbing}
 header,footer{z-index:1}aside{z-index:3}#back{z-index:2}body:not(.hide):before{position:fixed;inset:0;pointer-events:none;content:"";background:linear-gradient(#010406ad,transparent 17%,transparent 80%,#010406ac)}header,footer{text-shadow:0 1px 6px #000,0 1px 10px #000;position:absolute;left:3.4%;right:3.4%;display:flex;justify-content:space-between;align-items:center;pointer-events:none}header{top:4%}footer{bottom:4%;flex-wrap:wrap;gap:10px}h1{font:normal clamp(24px,3vw,52px)/1 Georgia;letter-spacing:-.045em;margin:0}i,small{color:#f4ac70}small,#stats{font:11px monospace;letter-spacing:.13em;text-transform:uppercase}#stats{text-align:right;line-height:1.8}button{pointer-events:auto;color:inherit;font:13px system-ui;background:#081112ab;border:1px solid #d1ece530;border-radius:32px;padding:10px 16px;cursor:pointer}button:hover,button:focus-visible{border-color:#ffc192;color:#ffc192}nav{display:flex;gap:5px;flex-wrap:wrap}
-aside{position:fixed;top:0;right:0;width:min(430px,100%);height:100dvh;padding:25px;background:#081012f5;overflow:auto;backdrop-filter:blur(20px)}.row{display:grid;grid-template-columns:40px 1fr 53px 20px 32px;gap:10px;align-items:center;font:12px monospace;border-bottom:1px solid #ffffff14;padding:9px 0}.row div{background:#233336}.row span{display:block;height:2px;background:currentColor}.active{color:#ffac60}
-p,li{color:#b8c5c5}pre{overflow:auto}h2{font:28px Georgia}#exit{float:right}.hide header,.hide footer,.hide aside{display:none}.hide canvas{cursor:none}#hint{font-size:12px;color:#b0bfba}#back{position:absolute;right:2%;bottom:2%;opacity:0}.hide #back:hover,.hide #back:focus{opacity:1}body:not(.hide) #back{display:none}
+p,li{color:#b8c5c5}pre{overflow:auto}h2{font:28px Georgia}.hide header,.hide footer,.hide aside{display:none}.hide canvas{cursor:none}#hint{font-size:12px;color:#b0bfba}#back{position:absolute;right:2%;bottom:2%;opacity:0}.hide #back:hover,.hide #back:focus{opacity:1}body:not(.hide) #back{display:none}
 @media(max-width:740px){#hint{display:none}button{padding:10px 12px}#stats,small{font-size:9px}header{top:3%}footer{bottom:3%}}
-footer nav{margin-left:auto}#stats{display:none}#drawer h3{font:20px Georgia;margin:26px 0 6px}#drawer ol{padding-inline-start:18px;margin:6px 0 0}#drawer ol li{font-size:12px;margin-bottom:6px;color:#9fb1b0}#drawer ol a{color:#ffc192}.legend{color:#d8dcd4;line-height:1.6}
-#volume,#touch{accent-color:#ffc58c;vertical-align:middle}@media(max-width:510px){footer nav button{padding:8px 6px;font-size:11px}}</style>
+footer nav{margin-left:auto}#stats{display:none}#drawer ol{padding-inline-start:18px;margin:6px 0 0}#drawer ol li{font-size:12px;margin-bottom:6px;color:#9fb1b0}#drawer ol a{color:#ffc192}.legend{color:#d8dcd4;line-height:1.6}
+@media(max-width:510px){footer nav button{padding:8px 6px;font-size:11px}}
+aside{position:fixed;top:0;right:0;width:min(430px,100%);height:100dvh;padding:0 28px 32px;background:#071013f2;backdrop-filter:blur(18px);overflow:auto;overscroll-behavior:contain;color-scheme:dark;scrollbar-width:thin;scrollbar-color:#2b3b3e transparent;transform:translateX(100%);visibility:hidden;transition:transform .38s cubic-bezier(.2,.8,.2,1),visibility 0s .38s}
+.panel aside{transform:none;visibility:visible;transition:transform .38s cubic-bezier(.2,.8,.2,1)}
+footer{transition:right .38s cubic-bezier(.2,.8,.2,1)}
+#data[aria-expanded=true]{background:#ffc58c;border-color:#ffc58c;color:#14110e;text-shadow:none}
+#top{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;margin:0 -28px;padding:18px 28px 0;background:linear-gradient(#071013 78%,#07101300)}
+#tabs{display:flex;gap:22px}#tabs button{background:none;border:0;border-bottom:2px solid transparent;border-radius:0;padding:10px 0 12px;font:15px system-ui;color:#9db0af}#tabs button:hover{color:#efebe0}#tabs [aria-pressed=true]{color:#efebe0;border-color:#f4ac70}
+aside :focus-visible,footer :focus-visible{outline:2px solid #ffc192;outline-offset:3px}
+aside h2{font:27px/1.18 Georgia;letter-spacing:-.02em;margin:22px 0 6px;text-wrap:balance}aside h3{font:19px Georgia;margin:34px 0 6px}aside p{margin:0 0 14px}
+#settings h3:first-child{margin-top:22px}
+#status{color:#b8c5c5}
+#source{display:flex;gap:8px}#source button{flex:1;padding:12px 10px;font-size:14px}#source [aria-pressed=true]{border-color:#f4ac70;color:#ffc192}
+#steps{margin:16px 0 0!important;padding-inline-start:20px!important}#steps li{font-size:14px!important;color:#b8c5c5!important}
+#map{display:block;width:100%;margin:12px 0 0;overflow:visible}
+#map path{fill:none;stroke:#8fc3c6;stroke-width:1.3;stroke-linecap:round;transition:stroke .5s}#map .near path{stroke:#ffac60;stroke-width:1.7}
+#map .who{cursor:pointer;outline:none}#map .who circle{transition:fill .4s,stroke .4s}#map .spore{fill:#071013;stroke:#4d6062;stroke-width:1.2;stroke-dasharray:2 4}#map .ring{fill:none;stroke:none}
+#map .here .spore{fill:#efe0c4;stroke:#efe0c4;stroke-dasharray:none}#map .touching .spore{fill:#ffac60;stroke:#ffac60}
+#map text{font:15px Georgia;fill:#7f9294;text-anchor:middle;dominant-baseline:central}#map .here text{fill:#efebe0}
+#map .picked .ring,#map .who:focus-visible .ring{stroke:#ffc192;stroke-width:1.2}
+#listhead{display:flex;justify-content:space-between;align-items:center;min-height:38px;margin-top:8px}#listhead h3{margin:0}#listhead button{padding:6px 12px}
+.row{display:flex;align-items:baseline;gap:12px;padding:9px 0;border-bottom:1px solid #ffffff14;font-variant-numeric:tabular-nums}.row b{font:17px Georgia;width:58px}.row span{flex:1;color:#9db0af;font-size:13px}.row time{font-size:15px}.row.active b,.row.active time,.row.active span{color:#ffb878}
+#rows p{color:#9db0af;font-size:14px;margin:6px 0}#run{margin-top:20px}
+input[type=range]{appearance:none;-webkit-appearance:none;width:100%;height:26px;margin:0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,#f4ac70 var(--at,50%),#2b3b3e var(--at,50%))}
+input[type=range]::-moz-range-track{height:4px;border-radius:4px;background:linear-gradient(90deg,#f4ac70 var(--at,50%),#2b3b3e var(--at,50%))}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:20px;margin-top:-8px;border-radius:50%;background:#ffe2c5;border:0}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#ffe2c5;border:0}
+#gauge{position:relative;padding-top:34px;margin-top:4px}#live{position:absolute;top:0;width:0;transition:left .3s;color:#8fc3c6}#live span{position:absolute;transform:translateX(-50%);white-space:nowrap;font:15px Georgia;padding-bottom:8px}#live span:after{content:"";position:absolute;left:50%;bottom:-4px;width:2px;height:10px;margin-left:-1px;background:currentColor}#live.in{color:#ffac60}
+#ends{display:flex;justify-content:space-between;font-size:13px;color:#9db0af}#closest{min-height:1.5em;margin:12px 0}
+.line{display:flex;align-items:center;gap:20px;width:100%}button.line{justify-content:space-between;background:none;border:0;border-bottom:1px solid #ffffff14;border-radius:0;padding:13px 0;font-size:15px;text-align:left}
+button.line b{width:38px;height:22px;border-radius:22px;background:#2b3b3e;position:relative;transition:background .2s}button.line b:after{content:"";position:absolute;left:3px;top:3px;width:16px;height:16px;border-radius:50%;background:#efebe0;transition:transform .2s}button.line[aria-pressed=true] b{background:#d98a4b}button.line[aria-pressed=true] b:after{transform:translateX(16px)}
+#save{margin:18px 0 8px}#savenote{font-size:13px;color:#9db0af}aside dl{display:grid;grid-template-columns:auto 1fr;gap:5px 18px;margin:26px 0 0;font-size:14px}aside dt{color:#efebe0}aside dd{margin:0;color:#9db0af}
+aside details{border-top:1px solid #ffffff14;padding:14px 0}aside summary{cursor:pointer;font-size:15px}aside details p,aside details pre{margin-top:12px}#about ol{margin-bottom:24px!important}
+@media(min-width:960px){.panel footer{right:calc(430px + 2.4%)}}
+@media(max-width:700px){aside{top:auto;bottom:0;height:68dvh;border-radius:22px 22px 0 0;padding:0 20px 28px;transform:translateY(100%)}#top{margin:0 -20px;padding:12px 20px 0}}
+@media(prefers-reduced-motion:reduce){aside,.panel aside,footer,#live,#map *{transition:none}}
+#log{white-space:pre-wrap;overflow-wrap:anywhere;color:#b4dbce;background:#03090a;padding:12px;font-size:12px}button:disabled{opacity:.45;cursor:default}code{color:#ffcd98}</style>
 <canvas id="field" aria-label="Interactive mycelium of six participants"></canvas>
 <div id="labels" hidden></div><header><div><h1>Social <i>Mycelium</i></h1></div><div id="stats"></div></header>
 <footer><div id="hint" hidden></div>
-<nav><button id="sound">Play sound</button><button id="pause">Ⅱ　Pause</button><button id="zoom">Macro</button><button id="data">Data</button><button id="full">Show</button></nav></footer>
+<nav><button id="sound">Play sound</button><button id="pause">Ⅱ　Pause</button><button id="zoom">Macro</button><button id="data" aria-expanded="false" aria-controls="drawer">Data</button><button id="full">Show</button></nav></footer>
 <button id="back">Back</button>
-<aside id="drawer"><button id="exit">Close ×</button><h2>Social Mycelium</h2>
-<h3 style="margin-top:8px">View</h3>
-<nav><button id="ids">Labels A–F</button><button id="film">Auto camera · off</button><button id="save">Save PNG</button></nav>
-<p>H hides the interface · Space pauses · scroll zooms · double-click returns to the wide view.</p>
+<aside id="drawer" aria-label="Data and settings">
+<div id="top"><div id="tabs"><button data-tab="about" aria-pressed="true">About</button><button data-tab="settings" aria-pressed="false">Settings</button><button data-tab="now" aria-pressed="false">Now</button></div><button id="exit">Close</button></div>
+<section id="now" hidden>
+<h2 id="headline">Nobody is here yet</h2>
+<p id="status" role="status">Watch the demo, or connect the sensors.</p>
+<div id="source"><button id="demo">Demo</button><button id="mac">Connect sensors</button></div>
+<ol id="steps"><li>In Terminal, run <code>python3 mac_hub.py</code></li><li>Press Connect sensors</li><li>Switch the sensors on</li></ol>
+<svg id="map" viewBox="0 0 360 292" role="group" aria-label="Who is here and who has met"></svg>
+<div id="listhead"><h3 id="listname">Time together</h3><button id="everyone" hidden>Show everyone</button></div>
+<div id="rows"></div>
+<nav id="run"><button id="rate">Speed ×1</button><button id="reset">Start over</button></nav>
+</section>
+<section id="settings" hidden>
+<h3>Touch distance</h3>
+<p>How close two people must be for their mycelia to grow. Hold two sensors at the distance you want, then press the button.</p>
+<div id="gauge"><div id="live" hidden><span></span></div><input id="touch" type="range" min="35" max="75" step="1" aria-label="Touch distance"><div id="ends"><span>Side by side</span><span id="touchval"></span><span>Further apart</span></div></div>
+<p id="closest" role="status"></p>
+<button id="calibrate">Use this distance</button>
 <h3>Sound</h3>
-<p>Silence until two mycelia touch. The touch sounds as a chord, then a melody grows richer the longer the two people stay together.</p>
-<label>Volume <input id="volume" type="range" min="0" max="1" step=".01" value=".75"></label>
+<p>Silent until two mycelia touch. Then a chord, and a melody that grows richer while they stay together.</p>
+<label class="line">Volume<input id="volume" type="range" min="0" max="1" step=".01" value=".75"></label>
 <p id="soundnote" role="status"></p>
-<h3>Sensors</h3>
-<p>Run <code>python3 mac_hub.py</code> in Terminal, press “Listen via Mac”, then switch the sensors on.</p>
-<nav><button id="mac">Listen via Mac</button><button id="demo">Demo</button><button id="rate">×1</button><button id="reset">Restart</button></nav>
-<p>People count as touching only closer than this. Hold two sensors at the distance you want and press the button, or move the slider.</p>
-<label>Touch distance <input id="touch" type="range" min="35" max="75" step="1"> <span id="touchval"></span></label>
-<p id="closest"></p><nav><button id="calibrate">Use this distance</button></nav>
-<p id="status" role="status">Waiting for mac_hub.py</p>
-<div id="health"></div><p id="counts"></p>
-<style>#mac{background:#ffc58c;color:#14110e;font-weight:bold}#log{white-space:pre-wrap;overflow-wrap:anywhere;color:#b4dbce;background:#03090a;padding:12px;font-size:12px}#health{display:flex;justify-content:space-between;gap:4px}#health b{color:#879395;border:1px solid #384245;border-radius:7px;padding:7px 0;flex:1;text-align:center}#health b.ok{color:#97ffd2;border-color:#4c9c7b}#status{color:#ffcd98}button:disabled{opacity:.5;cursor:default}code{color:#ffcd98}</style>
-<small>Pair · time together · meetings · metres</small><div id="rows"></div>
-<h3>About</h3>
+<h3>View</h3>
+<button class="line" id="ids" aria-pressed="false">Names of the sensors<b></b></button>
+<button class="line" id="film" aria-pressed="false">Automatic camera<b></b></button>
+<button id="save">Save picture</button>
+<p id="savenote">The picture includes who met whom, and for how long.</p>
+<dl><dt>Space</dt><dd>pause</dd><dt>H</dt><dd>hide the buttons</dd><dt>Scroll</dt><dd>zoom</dd><dt>Double click</dt><dd>wide view</dd></dl>
+</section>
+<section id="about">
+<h2>Social Mycelium</h2>
 <p class="legend">Six visitors carry small Bluetooth sensors. When two of them stand close, mycelium starts to grow between their spores. The longer they stay together, the denser and thicker the bond becomes. When they part, growth pauses, but nothing disappears. Over an evening the room grows one organism: a living record of who spent time with whom.</p>
 <p class="legend">The piece builds on research showing that being physically near each other is one of the strongest predictors of friendship: neighbours who live closest become friends most often, students seated side by side by chance stay closer a year later, and turning an acquaintance into a close friend takes hundreds of hours together. Here those hours become visible matter. It is an artwork, not a measurement: Bluetooth distance is approximate, and closeness alone does not make a friendship.</p>
 <ol>
@@ -39,13 +86,13 @@ footer nav{margin-left:auto}#stats{display:none}#drawer h3{font:20px Georgia;mar
 <li>Hall (2018). How many hours does it take to make a friend? Journal of Social and Personal Relationships. <a target="_blank" rel="noopener" href="https://news.ku.edu/2018/03/06/study-reveals-number-hours-it-takes-make-friend">Summary</a></li>
 <li>Rohrer et al. (2021). Proximity can induce diverse friendships. PLOS ONE. <a target="_blank" rel="noopener" href="https://pmc.ncbi.nlm.nih.gov/articles/PMC8357142">Article</a></li>
 </ol>
-<details><summary>Hub log</summary><pre id="log">—</pre></details>
+<details><summary>Signal check</summary><p id="counts"></p><pre id="log">—</pre></details>
 <details><summary>Hardware and firmware</summary>
 <style>.cb{position:relative;margin:16px 0 28px}.cb pre{background:#091014;border:1px solid #ffffff22;border-radius:12px;padding:18px;font-size:12px;line-height:1.5;margin:0}.cb button{position:absolute;right:10px;top:10px}.hwl{padding-inline-start:20px}.hwl li{margin-bottom:8px}</style>
 <ul class="hwl">
 <li><b>6 × Seeed Studio XIAO ESP32C6</b> worn by people, with a 3.7 V LiPo of at least 400 mAh soldered to the BAT pads.</li>
 <li><b>A Mac with Bluetooth</b> runs <code>mac_hub.py</code>, which listens to all six sensors and passes their readings to this page.</li>
-<li>Arduino IDE, board core “esp32 by Espressif” 3.x, board XIAO_ESP32C6, Tools → Partition Scheme → Huge APP. Give every sensor its own <code>MY_ID</code> from 0 to 5.</li>
+<li>Arduino IDE, board core “esp32 by Espressif” 3.x, board XIAO_ESP32C6, Tools → Partition Scheme → Huge APP. Give every sensor its own <code>MY_ID</code> from 0 to 5: 0 is A on the screen, 5 is F.</li>
 </ul>
 <div class="cb"><button data-c="c1">Copy</button><pre id="c1">// Social Mycelium sensor (x6). Board: XIAO_ESP32C6 (or C3), core "esp32 by Espressif" 3.x
 // Tools &gt; Partition Scheme &gt; Huge APP. Give every sensor its own MY_ID (0..5) before uploading.
@@ -113,7 +160,8 @@ void loop() {
   for (int j = 0; j &lt; 6; j++)               // for checking in the Serial Monitor
     if (heard[j] != 255) Serial.printf("%d,%d,%d\n", MY_ID, j, -(int)heard[j]);
 }</pre></div>
-</details></aside>
+</details>
+</section></aside>
 <script>
 'use strict';
 const $=id=>document.getElementById(id),cv=$('field'),gl=cv.getContext('webgl2',{alpha:false,antialias:false});
@@ -388,7 +436,7 @@ function mix(){
  if(!score)return;
  score.master.gain.setTargetAtTime(audible&&!paused&&!document.hidden?Number($('volume').value)*1.8:0,ac.currentTime,.035)
 }
-$('volume').oninput=mix;
+$('volume').oninput=()=>{$('volume').style.setProperty('--at',$('volume').value*100+'%');mix()};$('volume').oninput();
 document.addEventListener('visibilitychange',mix);
 function soundState(on){audible=on;mix();$('sound').textContent=on?'Mute sound':'Play sound';$('soundnote').textContent=''}
 async function enableSound(){
@@ -398,7 +446,7 @@ async function enableSound(){
   const started=ac.resume();
   if(!score)score=contactScore(ac);
   if(paused)$('pause').click();
-  if(+$('volume').value===0)$('volume').value=.75;
+  if(+$('volume').value===0){$('volume').value=.75;$('volume').oninput()}
   soundState(true);
   setTimeout(()=>{if(audible&&ac.state!=='running')failed()},1500);
   await started;
@@ -417,11 +465,14 @@ const LEAVE=5,LOST=4000; // dB weaker before parting; ms without a reading befor
 let touch=-50;
 try{let v=+localStorage.getItem('touch');if(v<=-35&&v>=-75)touch=v}catch{}
 const metres=rssi=>10**((-59-rssi)/22),heardNow=q=>q.seen&&performance.now()-q.seen<LOST;
+// Position on the touch distance scale, following the slider thumb (20 px wide).
+const gaugeAt=v=>{let f=(Math.max(35,Math.min(75,-v))-35)/40;return 'calc('+f*100+'% + '+(10-20*f)+'px)'};
 function setTouch(v){
- touch=Math.max(-75,Math.min(-35,Math.round(v)));$('touch').value=-touch;
+ touch=Math.max(-75,Math.min(-35,Math.round(v)));$('touch').value=-touch;$('touch').style.setProperty('--at',gaugeAt(touch));
  $('touchval').textContent=touch+' dBm';
  try{localStorage.setItem('touch',touch)}catch{}
 }
+const pairName=q=>'ABCDEF'[q.i]+' and '+'ABCDEF'[q.j];
 const closest=()=>pairs.filter(heardNow).sort((a,b)=>b.rssi-a.rssi)[0];
 $('touch').oninput=()=>setTouch(-$('touch').value);
 $('calibrate').onclick=()=>{let q=closest();if(q)setTouch(q.rssi-3)};
@@ -437,32 +488,37 @@ q.rssi=q.seen&&now-q.seen<LOST?q.rssi+(+m[3]-q.rssi)*(1-Math.exp(-Math.max(20,no
 seenAt[q.i]=seenAt[q.j]=now;received++;lastGood=now}
 let reader,port,received=0,lastGood=0,linesIn=[],pending=false,stop=false;
 function diagnostics(){
- const c=closest();$('closest').textContent=c?'Closest now: '+'ABCDEF'[c.i]+'–'+'ABCDEF'[c.j]+' · '+Math.round(c.rssi)+' dBm'+(c.near?' · touching':''):'Closest now: —';$('calibrate').disabled=!c;
+ const c=closest();$('calibrate').disabled=!c;$('live').hidden=!c;
+ if(c){$('live').style.left=gaugeAt(c.rssi);$('live').className=c.near?'in':'';$('live').firstChild.textContent=pairName(c)}
+ $('closest').textContent=c?pairName(c)+(c.near?' are touching.':' are the closest, but still apart.'):'Connect two sensors to see them on this scale.';
  const ids=new Set(live?fresh():[]);
- $('health').innerHTML=nodes.map((n,i)=>'<b class="'+(ids.has(i)?'ok':'')+'">'+'ABCDEF'[i]+' '+i+'</b>').join('');
+ const touching=pairs.filter(q=>q.near&&(!live||connected(q,[...ids]))).length,n=live?ids.size:6;
+ $('headline').textContent=!n?(reader?'Waiting for people':'Nobody is here yet'):(n===1?'1 person':n+' people')+' here, '+(touching?touching+(touching===1?' pair':' pairs')+' touching':'nobody touching');
  $('log').textContent=linesIn.join('\n')||'—';
- $('counts').textContent=live?'Readings received · '+received+'  /  IDs in 10 s · '+ids.size+' of 6':'Simulation without sensors';
- if(reader&&!stop)$('status').textContent=ids.size?(pairs.some(heardNow)?'Measuring · the Mac is listening':'Signal found · waiting for readings between sensors'):lastGood?'No fresh readings. Check that the sensors are powered.':linesIn.some(l=>l.includes('HUB READY'))?'Hub ready. Waiting for sensors.':linesIn.length?'Connected. Waiting for lines like 0,1,-58.':'Connected. Waiting for data from the hub…';
+ $('counts').textContent=live?received+' readings received, '+ids.size+' of 6 sensors heard in the last 10 seconds':'The demo does not use sensors';
+ if(reader&&!stop)$('status').textContent=ids.size?(pairs.some(heardNow)?'Sensors are connected.':'Sensors found. Waiting for them to hear each other.'):lastGood?'The sensors went quiet. Check that they are switched on.':linesIn.some(l=>l.includes('HUB READY'))?'The Mac is listening. Switch the sensors on.':'Connected. Waiting for the sensors.';
 }
 function clearIO(){received=lastGood=0;linesIn=[];diagnostics()}
 function syncControls(){
- $('mac').textContent=ws?'Disconnect Mac':'Listen via Mac';
+ $('mac').textContent=pending?'Connecting…':ws?'Disconnect sensors':'Connect sensors';
  $('mac').disabled=pending||stop;
- $('demo').disabled=!!reader||pending||stop;
- $('rate').disabled=live;
+ $('mac').setAttribute('aria-pressed',live&&!!reader);$('demo').setAttribute('aria-pressed',!live);
+ $('rate').hidden=live;$('reset').hidden=live&&!reader;$('steps').hidden=!!reader||(!live&&!failed);
 }
 // Mac hub: mac_hub.py sends readings over a local WebSocket.
-let ws=null;
+let ws=null,failed=false;
 $('mac').onclick=()=>{
  if(ws){ws.close();return}
  let sock;
  try{sock=new WebSocket('ws://localhost:8765')}catch(e){$('status').textContent='Could not reach the Mac hub: '+e.message;return}
- ws=sock;pending=true;syncControls();$('status').textContent='Connecting to mac_hub.py…';
- sock.onopen=()=>{pending=false;reader={cancel:async()=>sock.close(),releaseLock(){}};live=true;speed=1;$('rate').textContent='×1';reset();clearIO();syncControls();$('hint').textContent='Data · the Mac is listening to the sensors'};
+ ws=sock;pending=true;syncControls();$('status').textContent='Looking for the sensors on this Mac.';
+ sock.onopen=()=>{pending=false;reader={cancel:async()=>sock.close(),releaseLock(){}};live=true;speed=1;$('rate').textContent='Speed ×1';reset();clearIO();syncControls();$('hint').textContent='Data · the Mac is listening to the sensors'};
  sock.onmessage=e=>String(e.data).split(/\r?\n/).forEach(sample);
- sock.onclose=()=>{const was=!!reader;ws=null;reader=null;pending=false;syncControls();$('status').textContent=was?'Mac hub disconnected. Press “Listen via Mac” to continue.':'mac_hub.py is not answering. Run in Terminal: python3 mac_hub.py';diagnostics()};
+ sock.onclose=()=>{const was=!!reader;ws=null;reader=null;pending=false;failed=!was;syncControls();$('status').textContent=was?'Sensors disconnected. Press Connect sensors to continue.':'The Mac is not listening yet. Follow the steps below, then try again.';diagnostics()};
 };
-$('demo').onclick=()=>{live=false;reset();clearIO();syncControls();$('status').textContent='Demo without sensors';$('hint').textContent='Drag the spores to steer them'};
+$('demo').onclick=()=>{
+ if(ws){ws.onopen=ws.onmessage=ws.onclose=null;ws.close()}
+ ws=reader=null;pending=failed=false;live=false;reset();clearIO();syncControls();$('status').textContent='Demo. The people move by themselves; you can also drag them.';$('hint').textContent='Drag the spores to steer them'};
 // Demo distances come from the same moving coordinates used by the renderer.
 // Everyone meets a different number of others, so C becomes the hub and F stays small.
 const groups=[[[2,3],[0,1],[4,5]],[[1,2],[3,4]],[[2,4],[0,1]],[[0,2],[4,5]]];
@@ -505,26 +561,29 @@ if(live)nodes.forEach((n,i)=>moveNode(n,add(n.p,add(forces[i],add(n.home,n.p,-1)
 function draw(mesh,p=zero,axis=zero,age=20000,strength=0,k=0){
 gl.bindVertexArray(mesh.vao);gl.uniform3fv(loc.origin,p);gl.uniform3fv(loc.axis,axis);gl.uniform4f(loc.info,time,age,strength,k*.314);gl.drawArrays(gl.POINTS,0,mesh.count)}
 const labels=nodes.map((n,i)=>{let el=document.createElement('span');el.textContent='ABCDEF'[i]+' · '+i;$('labels').append(el);return el});
-$('ids').onclick=()=>{$('labels').hidden=!$('labels').hidden;$('drawer').hidden=true};
+$('ids').onclick=()=>{$('labels').hidden=!$('labels').hidden;$('ids').setAttribute('aria-pressed',!$('labels').hidden)};
 function project(n){
 let [a,b,c]=add(n.p,eye,-1),u=a*cos(yaw)-c*sin(yaw),z=a*sin(yaw)+c*cos(yaw),v=b*cos(pitch)-z*sin(pitch),s=scale*15/Math.max(4,15-b*sin(pitch)-z*cos(pitch));
 if(innerWidth<innerHeight)[u,v]=[-v,u];
-return [innerWidth/2+u*s,innerHeight/2-v*s]}
+return [(innerWidth-inset)/2+u*s,innerHeight/2-v*s]}
+// Width taken by the open panel: on wide screens the scene moves beside it.
+let inset=0;
 let scale,film=false,start=0,closePair=null,closeUntil=0;
 // Auto camera runs on its own real-time clock, so demo speed (×3, ×8) does not rush it.
 const TOUR=24,CAM_SOFT=.6; // seconds per spore; lower CAM_SOFT = softer, slower camera
 let camTime=0,camVel=[0,0,0,0],tourStep=-1,tourNode=-1;
 // Critically damped spring: accelerates and brakes gently, even when the target jumps.
 function glide(x,goal,i,dt){let o=CAM_SOFT,d=x-goal,c=camVel[i]+o*d,k=Math.exp(-o*dt);camVel[i]=(camVel[i]-o*c*dt)*k;return goal+(d+c*dt)*k}
-function cinema(on){if(on&&!film){camVel=[0,0,0,0];closePair=null;tourStep=-1}film=on;start=camTime;$('film').textContent='Auto camera · '+(film?'on':'off');if(on){auto=true;focus=-1;target=1;$('zoom').textContent='Macro'}}
+function cinema(on){if(on&&!film){camVel=[0,0,0,0];closePair=null;tourStep=-1}film=on;start=camTime;$('film').setAttribute('aria-pressed',film);if(on){auto=true;focus=-1;target=1;$('zoom').textContent='Macro'}}
 $('film').onclick=()=>cinema(!film);
 function render(dt){
 const ids=fresh();
 if(focus>=0&&!ids.includes(focus))look(-1);
 
-let w=innerWidth,h=innerHeight,dpr=Math.min(devicePixelRatio,2,Math.sqrt(4200000/(w*h)));
-if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);gl.viewport(0,0,cv.width,cv.height)}
-let portrait=w<h,base=portrait?PI/2:0;
+let room=panelOpen()&&innerWidth>=960&&!document.body.classList.contains('hide')?430:0;inset+=(room-inset)*(1-Math.exp(-dt*8));if(Math.abs(room-inset)<1)inset=room;
+let w=Math.round(innerWidth-inset),h=innerHeight,dpr=Math.min(devicePixelRatio,2,Math.sqrt(4200000/(w*h)));
+if(cv.width!==Math.round(w*dpr)||cv.height!==Math.round(h*dpr)){cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);gl.viewport(0,0,cv.width,cv.height);cv.style.width=inset?w+'px':''}
+let portrait=innerWidth<h,base=portrait?PI/2:0;
 if(auto&&!paused&&(!live||nodes.some(n=>n.travel>0))){let e=1-Math.exp(-dt*(film?CAM_SOFT:3));yaw+=(.23*sin(time*.099)-yaw)*e;pitch+=(.12*sin(time*.161)-pitch)*e}
 if(film&&ids.length){
  // Auto camera: when two people are very close, glide to that pair in macro; otherwise tour the spores.
@@ -552,7 +611,7 @@ if(film&&ids.length){
  let ease=1-Math.exp(-dt*3);
  eye=add(eye,add(focus<0?zero:nodes[focus].p,eye,-1),ease);zoom+=(target-zoom)*ease;
 }
-scale=Math.min(Math.max(w,h)/14,Math.min(w,h)/7.8)*zoom;
+scale=(portrait?Math.min(h/14,w/7.8):Math.min(w/14,h/7.8))*zoom;
 if(!$('labels').hidden)nodes.forEach((n,i)=>{labels[i].hidden=!ids.includes(i);let [x,y]=project(n);labels[i].style.transform='translate('+(x+12)+'px,'+(y-45)+'px)'});
 gl.clearColor(.009,.019,.024,1);gl.clear(gl.COLOR_BUFFER_BIT);
 gl.uniform2f(loc.res,cv.width,cv.height);gl.uniform3fv(loc.eye,eye);gl.uniform4f(loc.camera,yaw,pitch,scale*dpr,.31/zoom);
@@ -587,7 +646,7 @@ let dt=Math.max(0,Math.min((now-last)/1000,1));last=now;
 if(!paused&&(!live||reader))update(dt);else if(live&&!reader)pairs.forEach(q=>{q.near=false;q.strength=0;q.seen=0});if(audible&&!paused&&!document.hidden)score.play(ac.currentTime+.025,pairs);render(dt);
 if(now-tick>250||tick<0){tick=now;diagnostics();
 $('stats').innerHTML='<small>● '+(paused?'Paused':live?(reader?(lastGood&&performance.now()-lastGood<10000?'Mac · signal':'Mac · waiting'):'Not connected'):manual?'Manual':'Demo')+'</small>　'+fmt(elapsed)+'<br>'+(live?fresh().length+' / 6 online　':'')+pairs.filter(q=>q.near&&connected(q,fresh())).length+' / 15 together';
-if(!$('drawer').hidden)$('rows').innerHTML=pairs.map(q=>'<div class="row '+(q.near?'active':'')+'">'+ 'ABCDEF'[q.i]+'–'+'ABCDEF'[q.j]+'<div><span style="width:'+Math.min(100,q.age/1.5)+'%"></span></div><b>'+fmt(q.age)+'</b>'+'<b>'+q.meet+'</b>'+(live&&!heardNow(q)?'—':q.d.toFixed(1))+'</div>').join('')}
+if(panelOpen())drawMap()}
 requestAnimationFrame(frame)}
 function look(i){cinema(false);focus=i;target=i<0?1:3.25;$('zoom').textContent=i<0?'Macro':'Wide view';if(i<0)auto=true}
 cv.onpointerdown=e=>{
@@ -601,7 +660,7 @@ cv.onpointermove=e=>{
  if(!drag)return;let dx=e.clientX-drag[0],dy=e.clientY-drag[1];if(hypot(dx,dy)<5)return;
  cinema(false);auto=false;
  if(drag.node&&!live){
- manual=true;$('status').textContent='Manual mode. Drag the spores. “Demo” restarts the motion.';
+ manual=true;$('status').textContent='You are moving the people. Press Demo to let them move by themselves.';
  let [x,y,z]=add(drag.from,eye,-1),depth=y*sin(pitch)+(x*sin(yaw)+z*cos(yaw))*cos(pitch);
  let s=scale*15/Math.max(4,15-depth),a=dx/s,b=-dy/s;
  if(innerWidth<innerHeight)[a,b]=[b,-a];
@@ -619,16 +678,95 @@ cv.onpointercancel=()=>drag=null;cv.ondblclick=()=>look(-1);
 cv.onwheel=e=>{e.preventDefault();cinema(false);target=Math.max(.6,Math.min(5,target*Math.exp(-e.deltaY*.0015)))};
 $('zoom').onclick=()=>look(focus<0?(fresh().includes(2)?2:(fresh()[0]??-1)):-1);
 $('pause').onclick=()=>{paused=!paused;mix();$('pause').textContent=paused?'▶　Resume':'Ⅱ　Pause'};
-$('rate').onclick=()=>{speed=speed===1?3:speed===3?8:1;$('rate').textContent='×'+speed};
-$('reset').onclick=()=>{reset();clearIO();look(-1);$('status').textContent=live?(reader?'Waiting for data…':'Press “Listen via Mac”'):'Demo restarted'};
-$('data').onclick=()=>{$('drawer').hidden=false;tick=-1};
-$('exit').onclick=()=>$('drawer').hidden=true;
+$('rate').onclick=()=>{speed=speed===1?3:speed===3?8:1;$('rate').textContent='Speed ×'+speed};
+$('reset').onclick=()=>{reset();clearIO();look(-1);$('status').textContent=live?'Started over.':'Demo started over.'};
+const panelOpen=()=>document.body.classList.contains('panel');
+function panel(open){document.body.classList.toggle('panel',open);$('data').setAttribute('aria-expanded',open);if(open)tick=-1}
+$('data').onclick=()=>panel(!panelOpen());
+$('exit').onclick=()=>{panel(false);$('data').focus()};
+document.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{
+ document.querySelectorAll('[data-tab]').forEach(x=>{x.setAttribute('aria-pressed',x===b);$(x.dataset.tab).hidden=x!==b});
+ $('drawer').scrollTop=0;
+});
+// The map: six people in a ring. Each bond is a bundle of threads that grow from both ends, meet, then multiply with time.
+let picked=-1;
+const threadCount=q=>q.age?2+Math.min(7,Math.floor(Math.sqrt(Math.max(0,q.age-JOIN/GROW)/4))):0;
+const svg=(tag,attrs,parent)=>{let el=document.createElementNS('http://www.w3.org/2000/svg',tag);for(let k in attrs)el.setAttribute(k,attrs[k]);parent.append(el);return el};
+const seat=i=>{let a=-PI/2+i*PI/3;return [180+118*cos(a),146+112*sin(a)]};
+const bonds=pairs.map(q=>{
+ let [x1,y1]=seat(q.i),[x2,y2]=seat(q.j),mx=(x1+x2)/2,my=(y1+y2)/2,len=hypot(x2-x1,y2-y1),nx=(y1-y2)/len,ny=(x2-x1)/len,g=svg('g',{},$('map'));
+ return {q,g,threads:[0,1,-1,2,-2,3,-3,4,-4].map(k=>{
+  let a=k*8+6*sin(k*5+q.i+1),b=k*7+7*cos(k*7+q.j),ux=(x2-x1)/5,uy=(y2-y1)/5;
+  return svg('path',{pathLength:1,d:`M${x1} ${y1}C${mx-ux+nx*a} ${my-uy+ny*a} ${mx+ux+nx*b} ${my+uy+ny*b} ${x2} ${y2}`,opacity:0},g)})}});
+const people=nodes.map((n,i)=>{
+ let [x,y]=seat(i),g=svg('g',{class:'who',tabindex:0,role:'button'},$('map')),a=-PI/2+i*PI/3;
+ svg('circle',{cx:x,cy:y,r:30,fill:'transparent'},g);svg('circle',{class:'ring',cx:x,cy:y,r:17},g);
+ let spore=svg('circle',{class:'spore',cx:x,cy:y,r:6},g);
+ svg('text',{x:x+27*cos(a),y:y+25*sin(a)},g).textContent='ABCDEF'[i];
+ g.onclick=()=>pick(picked===i?-1:i);
+ g.onkeydown=e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();g.onclick()}};
+ return {g,spore}});
+function pick(i){picked=i;drawMap()}
+$('everyone').onclick=()=>pick(-1);
+function drawMap(){
+ let ids=fresh();
+ bonds.forEach(({q,g,threads})=>{
+  let grown=Math.min(1,q.age*GROW/JOIN),count=threadCount(q);
+  g.setAttribute('class',q.near?'near':'');
+  let fade=picked<0||q.i===picked||q.j===picked?1:.16;
+  threads.forEach((t,k)=>{t.setAttribute('opacity',k<count?fade*(q.near?1:.75):0);t.setAttribute('stroke-dasharray',grown<1?`${grown/2} ${1-grown} ${grown/2} 0`:'none')});
+ });
+ people.forEach(({g,spore},i)=>{
+  let here=ids.includes(i),touching=here&&pairs.some(q=>q.near&&(q.i===i||q.j===i));
+  g.setAttribute('class','who'+(here?' here':'')+(touching?' touching':'')+(picked===i?' picked':''));
+  g.setAttribute('aria-label','Person '+'ABCDEF'[i]+(here?touching?', touching someone':', here':', not here'));g.setAttribute('aria-pressed',picked===i);
+  spore.setAttribute('r',6+Math.min(6,bodySize(i)*3.6));
+ });
+ $('listname').textContent=picked<0?'Time together':'ABCDEF'[picked]+' met';$('everyone').hidden=picked<0;
+ let met=pairs.filter(q=>q.age>0&&(picked<0||q.i===picked||q.j===picked)).sort((a,b)=>b.age-a.age);
+ $('rows').innerHTML=met.length?met.map(q=>'<div class="row '+(q.near?'active':'')+'"><b>'+'ABCDEF'[q.i]+' + '+'ABCDEF'[q.j]+'</b><span>'+(q.near?(joined(q)?'touching now':'growing closer'):q.meet+(q.meet===1?' meeting':' meetings'))+'</span><time>'+fmt(q.age)+'</time></div>').join(''):'<p>'+(picked<0?'Nobody has met yet. The first meeting will appear here.':'ABCDEF'[picked]+' has not met anyone yet.')+'</p>';
+}
 function hide(v){document.body.classList.toggle('hide',v);if(!v&&document.fullscreenElement)document.exitFullscreen()}
 $('full').onclick=()=>{hide(true);document.documentElement.requestFullscreen?.().catch(()=>{})};
 document.onfullscreenchange=()=>{if(!document.fullscreenElement)hide(false)};
 $('back').onclick=()=>hide(false);
-document.onkeydown=e=>{if(e.code==='KeyH')hide(!document.body.classList.contains('hide'));if(e.code==='Space'){e.preventDefault();$('pause').click()}if(e.key==='Escape'){hide(false);$('drawer').hidden=true}};
-$('save').onclick=()=>{render(0);let a=document.createElement('a');a.href=cv.toDataURL();a.download='Dew.png';a.click()};
+document.onkeydown=e=>{if(e.code==='KeyH')hide(!document.body.classList.contains('hide'));if(e.code==='Space'&&!$('drawer').contains(e.target)){e.preventDefault();$('pause').click()}if(e.key==='Escape'){hide(false);panel(false)}};
+const duration=s=>{s=Math.floor(s);let h=Math.floor(s/3600),m=Math.floor(s%3600/60),two=v=>String(v).padStart(2,'0');return h?h+' h '+two(m)+' min':m?m+' min '+two(s%60)+' s':s+' s'};
+// The saved picture: the whole scene with letters, and beside it (below on a phone) who met whom and for how long.
+function picture(){
+ const before=inset;inset=0;render(0);
+ const W=cv.width,H=cv.height,tall=H>W,met=pairs.filter(q=>q.age>0).sort((a,b)=>b.age-a.age),ids=fresh();
+ const k=tall?W/400:H/820,row=26,pw=400,ph=tall?480+Math.max(1,met.length)*row:820;
+ const out=document.createElement('canvas');out.width=W+(tall?0:Math.round(pw*k));out.height=H+(tall?Math.round(ph*k):0);
+ const c=out.getContext('2d'),font=(size,face='Georgia')=>c.font=size+'px '+face;
+ const text=(s,x,y,color,align='left')=>{c.fillStyle=color;c.textAlign=align;c.fillText(s,x,y)};
+ c.fillStyle='#071013';c.fillRect(0,0,out.width,out.height);c.drawImage(cv,0,0);
+ const dot=W/innerWidth;c.save();c.scale(dot,dot);font(17);c.shadowColor='#000';c.shadowBlur=6;
+ ids.forEach(i=>{let [x,y]=project(nodes[i]);text('ABCDEF'[i],x,y-16,'#efebe0','center')});c.restore();
+ inset=before;render(0);
+ c.translate(tall?0:W,tall?H:0);c.scale(k,k);
+ const now=new Date(),total=met.reduce((s,q)=>s+q.age,0),left=30,right=pw-30;
+ font(27);text('Social Mycelium',left,58,'#efebe0');
+ font(13,'system-ui');text(now.toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'})+', '+now.toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'})+(live?'':', demo'),left,82,'#9db0af');
+ c.save();c.translate(20,94);c.lineCap='round';
+ bonds.forEach(({q,threads})=>{let n=threadCount(q),g=Math.min(1,q.age*GROW/JOIN);if(!n)return;
+  threads.slice(0,n).forEach(t=>{c.setLineDash(g<1?[t.getTotalLength()*g/2,t.getTotalLength()*(1-g),t.getTotalLength()*g/2,0]:[]);c.strokeStyle=q.near?'#ffac60':'#8fc3c6';c.lineWidth=q.near?1.7:1.3;c.stroke(new Path2D(t.getAttribute('d')))})});
+ c.setLineDash([]);c.textBaseline='middle';font(15);
+ nodes.forEach((n,i)=>{let [x,y]=seat(i),a=-PI/2+i*PI/3,here=ids.includes(i)||met.some(q=>q.i===i||q.j===i);
+  c.beginPath();c.arc(x,y,6+Math.min(6,bodySize(i)*3.6),0,PI*2);c.fillStyle=pairs.some(q=>q.near&&(q.i===i||q.j===i))?'#ffac60':here?'#efe0c4':'#071013';c.fill();
+  if(!here){c.setLineDash([2,4]);c.strokeStyle='#4d6062';c.lineWidth=1.2;c.stroke();c.setLineDash([])}
+  text('ABCDEF'[i],x+27*cos(a),y+25*sin(a),here?'#efebe0':'#7f9294','center')});
+ c.restore();
+ font(19);text('Time together',left,418,'#efebe0');
+ let y=446;
+ met.forEach(q=>{font(15);text('ABCDEF'[q.i]+' + '+'ABCDEF'[q.j],left,y,'#efebe0');font(13,'system-ui');text(q.meet+(q.meet===1?' meeting':' meetings'),left+66,y,'#9db0af');font(14,'system-ui');text(duration(q.age),right,y,'#ffc192','right');y+=row*(tall?1:Math.min(1,14.2/Math.max(1,met.length)))});
+ if(!met.length){font(14,'system-ui');text('Nobody has met yet.',left,y,'#9db0af')}
+ return out;
+}
+$('save').onclick=()=>picture().toBlob(blob=>{
+ let a=document.createElement('a'),d=new Date(),two=v=>String(v).padStart(2,'0');
+ a.href=URL.createObjectURL(blob);a.download=`social-mycelium-${d.getFullYear()}-${two(d.getMonth()+1)}-${two(d.getDate())}-${two(d.getHours())}${two(d.getMinutes())}.png`;
+ a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)});
 document.querySelectorAll('[data-c]').forEach(b=>b.onclick=async()=>{try{await navigator.clipboard.writeText($(b.dataset.c).textContent);b.textContent='Copied'}catch{b.textContent='Select manually'}});
 reset();syncControls();diagnostics();requestAnimationFrame(frame);
 </script></html>
